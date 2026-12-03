@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { resetAction, validResetToken } from "../apps/web/components/auth/reset-action";
+
+test("password reset adapter scopes operations, protects the token and normalizes errors", async t => {
+  const token = "synthetic_reset_token_1234";
+  assert.equal(validResetToken(null), false);
+  assert.equal(validResetToken("a/b?secret"), false);
+  const calls: { path: string; init?: RequestInit }[] = [];
+  let response = new Response(JSON.stringify({ status: true }));
+  t.mock.method(globalThis, "fetch", async (path: string | URL | Request, init?: RequestInit) => { calls.push({ path: String(path), init }); return response.clone(); });
+  const signal = new AbortController().signal;
+  const action = resetAction(token);
+  assert.equal((await action({ operation: "request-reset", email: "sample@example.test" }, signal)).status, "success");
+  assert.deepEqual(JSON.parse(String(calls[0]?.init?.body)), { email: "sample@example.test" });
+  assert.equal((await action({ operation: "reset-password", newPassword: "Synthetic-passphrase-42" }, signal)).status, "success");
+  assert.equal(calls[1]?.path, "/api/auth/reset-password");
+  assert.deepEqual(JSON.parse(String(calls[1]?.init?.body)), { token, newPassword: "Synthetic-passphrase-42" });
+  assert.equal(calls[1]?.init?.credentials, "same-origin"); assert.equal(calls[1]?.init?.cache, "no-store");
+  const count = calls.length;
+  assert.equal((await resetAction(null)({ operation: "reset-password", newPassword: "irrelevant" }, signal)).status, "error");
+  assert.equal((await action({ operation: "sign-in", email: "sample@example.test", password: "not-supported-here" }, signal)).status, "error");
+  assert.equal(calls.length, count);
+  response = new Response(JSON.stringify({ code: "INVALID_TOKEN", message: "private" }), { status: 400 });
+  const invalid = await action({ operation: "reset-password", newPassword: "irrelevant" }, signal);
+  assert.equal(invalid.status === "error" && invalid.code, "invalid_token");
+  response = new Response(JSON.stringify({ message: "private" }), { status: 500 });
+  assert.ok(!JSON.stringify(await action({ operation: "request-reset", email: "sample@example.test" }, signal)).includes("private"));
+  response = new Response("{}", { status: 429, headers: { "Retry-After": "17" } });
+  const limited = await action({ operation: "request-reset", email: "sample@example.test" }, signal);
+  assert.equal(limited.status === "error" && limited.retryAfterSeconds, 17);
+  response = new Response("{}");
+  assert.equal((await action({ operation: "request-reset", email: "sample@example.test" }, signal)).status, "error");
+});

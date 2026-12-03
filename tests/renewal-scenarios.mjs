@@ -39,7 +39,7 @@ export async function testRenewals(t, { api, expect, createWorkspace, owner, sec
     assert.equal(scanner.status, 303);
     const decisionCookie = scanner.headers.getSetCookie()[0].split(";")[0];
     const csrf = new URL(scanner.headers.get("location")).hash.slice(1);
-    assert.equal(new URL(scanner.headers.get("location")).pathname, "/d");
+    assert.equal(new URL(scanner.headers.get("location")).pathname, "/decision");
     assert.equal(await adminDb.decisionResponse.count({ where: { requestId: request.id } }), 0);
     const cookiePreview = await expect(await api("/d", { cookie: decisionCookie }), 200);
     assert.equal(cookiePreview.amountMinor, 1000000);

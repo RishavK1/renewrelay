@@ -21,4 +21,4 @@ export function proxy(request: NextRequest) {
   response.headers.set("Cache-Control", "no-store");
   return response;
 }
-export const config = { matcher: ["/", "/signup", "/check-email", "/verify-email", "/login", "/two-factor", "/auth-complete", "/forgot-password", "/setup-authenticator"] };
+export const config = { matcher: ["/", "/signup", "/check-email", "/verify-email", "/login", "/two-factor", "/auth-complete", "/forgot-password", "/reset-password", "/setup-authenticator", "/workspaces/:path*", "/workspace-setup", "/decision", "/accept-invitation", "/account/:path*"] };

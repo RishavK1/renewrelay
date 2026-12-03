@@ -38,7 +38,7 @@ export async function clearStaleMail(db: PrismaClient) {
   });
 }
 
-export async function processMail(db: PrismaClient, sendMail: Mailer, credentials: InviteCredentials, workspaceId?: string) {
+export async function processMail(db: PrismaClient, sendMail: Mailer, credentials: InviteCredentials, workspaceId?: string, origin?: string) {
   const lease = await claim(db, workspaceId);
   if (!lease) return false;
 
@@ -88,7 +88,7 @@ export async function processMail(db: PrismaClient, sendMail: Mailer, credential
     await sendMail({
       to: job.recipient,
       subject: "Your RenewRelay workspace invitation",
-      text: `Sign in with this verified email address to accept your invitation.\n\nInvitation code: ${token}`,
+      text: `Sign in with this verified email address to accept your invitation.\n\nInvitation code: ${token}${origin ? `\n\n${origin}/accept-invitation#${token}` : ""}`,
       messageId: `<${job.id}@renewrelay.invalid>`,
     });
   } catch (error) {

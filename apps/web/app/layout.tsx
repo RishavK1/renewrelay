@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { StyleNonceProvider } from "../../../packages/ui/primitives/style-nonce";
 import localFont from "next/font/local";
 import "./globals.css";
 import "../../../packages/ui/auth/auth.css";
@@ -14,6 +16,7 @@ export const metadata: Metadata = {
   title: { default: "RenewRelay", template: "%s — RenewRelay" },
   robots: { index: false, follow: false },
 };
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={manrope.variable}><body><a className="skip-link" href="#main-content">Skip to content</a>{children}</body></html>;
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get("x-nonce");
+  return <html lang="en" className={manrope.variable}><body><a className="skip-link" href="#main-content">Skip to content</a>{nonce ? <StyleNonceProvider nonce={nonce}>{children}</StyleNonceProvider> : children}</body></html>;
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useRef,useState } from "react";
-import Link from "next/link";
+import {WorkspaceLink as Link} from "../primitives/workspace-links";
 import { AuthNotice } from "../auth/auth-fields";
 import { useDecisionAction } from "../decisions/use-preview-action";
 import type { DecisionFailure } from "../decisions/contracts";

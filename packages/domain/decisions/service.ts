@@ -78,13 +78,13 @@ async function resolve(tx: Transaction, linkId: string, allowExpired = false, al
   return request;
 }
 
-export function preview(db: PrismaClient, token: string) {
+export function preview(db: PrismaClient, token: string, allowDecided = false) {
   return scoped(db, token, async (_tx, r) => ({
     requestId: r.id, revision: r.revision, issuer: r.issuerLabel, service: r.service,
     currency: r.currency, amountMinor: r.amountMinor, term: r.term, respondBy: dateText(r.respondBy),
     timezone: r.cycle.timezone, expiryOn: r.expiryOn ? dateText(r.expiryOn) : null, noticeBy: r.noticeBy ? dateText(r.noticeBy) : null,
     note: r.customerNote, version: r.cycle.version, decided: !!r.decidedAt,
-  }));
+  }), false, allowDecided);
 }
 
 function codeDigest(secret: string, requestId: string, code: string) {

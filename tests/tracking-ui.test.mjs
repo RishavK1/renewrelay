@@ -52,3 +52,9 @@ test('tracking browser components have no API mutations, provider tokens or pers
  for(const fragment of ['fetch(','localStorage','@server','messageCiphertext','providerId','recipientEmail'])assert.ok(!source.includes(fragment));
  assert.equal(ui.trackingAccessFailure('forbidden'),true);assert.equal(ui.trackingAccessFailure('workspace_deleting'),true);assert.equal(ui.trackingAccessFailure('temporarily_unavailable'),false);
 });
+
+test('connected tracking links stay scoped and require supplied related records for request review',()=>{
+ const root='/workspaces/10000000-0000-4000-8000-000000000001',related={cycles:{},requests:{[delivery.requestId]:{cycleId:alert.entityId,service:'Synthetic service',clientName:'Client'}}};
+ const html=render(ui.TrackingScreen,{initial:{mode:'deliveries',page:{items:[delivery],nextCursor:null}},related,read:async()=>{throw Error('Unexpected read');},renewalsHref:root+'/renewals',deliveriesHref:root+'/deliveries',detailHref:id=>root+'/renewals/'+id,requestHref:(cycle,request)=>root+'/renewals/'+cycle+'/requests/'+request+'/resend'});
+ assert.ok(html.includes('Review request / resend'));assert.ok(html.includes('href="'+root+'/renewals/'+alert.entityId+'/requests/'+delivery.requestId+'/resend"'));assert.ok(!html.includes('href="/renewals'));assert.ok(!html.includes('Resend now'));assert.ok(html.includes('result needs reconciliation'));
+});

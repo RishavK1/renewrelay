@@ -71,7 +71,7 @@ export function listCycles(db: PrismaClient, actor: Actor, workspaceId: string, 
         nextActionOn: { gte: filter.from ? sqlDate(filter.from) : undefined, lte: filter.through ? sqlDate(filter.through) : undefined },
       },
       select: {
-        id: true, itemId: true, item: { select: { clientId: true } }, operatorId: true, sequence: true,
+        id: true, itemId: true, item: { select: { clientId: true, client: { select: { name: true } } } }, operatorId: true, sequence: true,
         service: true, provider: true, state: true, intendedAction: true, expiryOn: true, noticeBy: true, respondBy: true,
         nextActionOn: true, timezone: true, currency: true, clientQuoteMinor: true,
         billingStatus: true, autoRenew: true, blockedReason: true, version: true, closedAt: true,
@@ -82,8 +82,10 @@ export function listCycles(db: PrismaClient, actor: Actor, workspaceId: string, 
     const older = cursor?.rank === 1 ? [] : await findPage(0, filter.limit + 1);
     const remaining = filter.limit + 1 - older.length;
     const rows = remaining > 0 ? [...older, ...await findPage(1, remaining)] : older;
+    const operators = await tx.membership.findMany({ where: { workspaceId, userId: { in: rows.map(row => row.operatorId) } }, select: { userId: true, email: true } });
+    const labels = new Map(operators.map(row => [row.userId, row.email]));
     const items = rows.slice(0, filter.limit).map(({ item, closedAt, expiryOn, noticeBy, respondBy, nextActionOn, ...row }) => ({
-      ...row, clientId: item.clientId, expiryOn: dateText(expiryOn), noticeBy: noticeBy && dateText(noticeBy),
+      ...row, closedAt: closedAt?.toISOString() ?? null, clientId: item.clientId, clientName: item.client.name, operatorLabel: labels.get(row.operatorId) ?? null, expiryOn: dateText(expiryOn), noticeBy: noticeBy && dateText(noticeBy),
       respondBy: respondBy && dateText(respondBy), nextActionOn: dateText(nextActionOn),
       overdue: !closedAt && row.state !== "draft" && dateText(nextActionOn) < today,
       providerNoticeMissed: !closedAt && row.state !== "draft" && !!noticeBy && dateText(noticeBy) < today,
@@ -105,7 +107,10 @@ export function getCycle(db: PrismaClient, actor: Actor, workspaceId: string, id
     const history = await tx.auditEvent.findMany({ where: { workspaceId, entityId: id },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 26,
       select: { id: true, event: true, actorId: true, details: true, createdAt: true } });
+    const client = await tx.client.findUniqueOrThrow({ where: { workspaceId_id: { workspaceId, id: item.clientId } }, select: { name: true } });
+    const operator = await tx.membership.findUnique({ where: { workspaceId_userId: { workspaceId, userId: cycle.operatorId } }, select: { email: true } });
     return {
+      clientName: client.name, operatorLabel: operator?.email ?? null,
       cycle: cycleView(cycle), item: itemView(item),
       history: pageResult(history, 25),
       allowedActions: !access.writable ? [] : cycle.closedAt
@@ -113,6 +118,7 @@ export function getCycle(db: PrismaClient, actor: Actor, workspaceId: string, id
         : cycle.state === "draft" ? ["activate", "revise", "withdraw"]
         : ["revise", "withdraw", ...(cycle.state === "ready" ? ["blocker", ...(!cycle.blockedReason ? ["complete"] : [])] : ["ready", "record_offline"]),
           ...(cycle.respondBy && dateText(cycle.respondBy) >= localToday(cycle.timezone) && cycle.clientQuoteMinor !== null && cycle.term ? ["issue"] : [])],
+      hasOutstandingRequests: (await tx.decisionRequest.count({where:{workspaceId,cycleId:id,supersededAt:null}}))>0,
       suggestedNext: cycle.closedAt ? null : suggestedSuccessor(item.recurrence, item.anchorOn, cycle),
     };
   });
@@ -153,10 +159,14 @@ export function billingTotals(db: PrismaClient, actor: Actor, workspaceId: strin
 export function renewalAlerts(db: PrismaClient, actor: Actor, workspaceId: string, page: Page) {
   return withWorkspace(db, actor, workspaceId, owners, false, async ({ tx }) => {
     const limit = page.limit ?? 25;
-    return pageResult(await tx.auditEvent.findMany({
+    const events = await tx.auditEvent.findMany({
       where: { workspaceId, event: { in: ["cycle.activated_overdue", "cycle.blocked"] }, id: page.after ? { gt: page.after } : undefined },
       orderBy: { id: "asc" }, take: limit + 1,
       select: { id: true, entityId: true, event: true, createdAt: true },
-    }), limit);
+    });
+    const ids=events.map(row=>row.entityId).filter(id=>uuid.safeParse(id).success);
+    const cycles=ids.length?await tx.renewalCycle.findMany({where:{workspaceId,id:{in:ids}},select:{id:true,service:true,item:{select:{client:{select:{name:true}}}}}}):[];
+    const related=new Map(cycles.map(cycle=>[cycle.id,{cycleId:cycle.id,service:cycle.service,clientName:cycle.item.client.name}]));
+    return pageResult(events.map(event=>({...event,renewal:related.get(event.entityId)??null})),limit);
   });
 }

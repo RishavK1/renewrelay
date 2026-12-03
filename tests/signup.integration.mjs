@@ -8,6 +8,8 @@ import { SMTPServer } from "smtp-server";
 import { SignJWT } from "jose";
 import { openDatabase } from "../packages/db/database.ts";
 import { loginScenarios } from "./login-scenarios.mjs";
+import { workspaceScenarios } from "./workspace-scenarios.mjs";
+import { resetScenarios } from "./reset-scenarios.mjs";
 import { enrollmentScenarios } from "./enrollment-scenarios.mjs";
 
 // Run with npm run test:signup, which prepares an isolated migrated database.
@@ -61,8 +63,8 @@ test("signup and verification over HTTP, PostgreSQL runtime roles and loopback S
   let sequence = 0;
   // Better Auth groups IPv6 clients by subnet; vary the subnet, not only host bits.
   const ip = () => `2001:db8:${(++sequence).toString(16)}::1`;
-  const api = (path, body, extra = {}) => fetch(origin + path, { method: body ? "POST" : "GET", redirect: "manual",
-    headers: { Origin: origin, "Content-Type": "application/json", "x-renewrelay-test-client-ip": ip(), ...extra }, body: body ? JSON.stringify(body) : undefined });
+  const api = (path, body, extra = {}, method = body ? "POST" : "GET") => fetch(origin + path, { method, redirect: "manual",
+    headers: { Origin: origin, ...(body ? { "Content-Type": "application/json" } : {}), "x-renewrelay-test-client-ip": ip(), ...extra }, body: body ? JSON.stringify(body) : undefined });
   const email = `signup-${randomUUID()}@example.test`;
   const password = "Synthetic-password-42!";
   const signup = { name: "Synthetic account", email, password };
@@ -174,7 +176,11 @@ test("signup and verification over HTTP, PostgreSQL runtime roles and loopback S
   });
   await loginScenarios(t, { api, db, origin, email, password });
   await enrollmentScenarios(t, { api, db, password });
+  const reset = await resetScenarios(t, { api, db, origin, password, messages, setRejectMail: value => { rejectMail = value; } });
+  await workspaceScenarios(t, { api, db, password, messages, inviteKey: env.INVITE_ENCRYPTION_KEY, origin });
   const allLogs = logs.join("");
+  assert.ok(!allLogs.includes(reset.token));
+  assert.ok(!allLogs.includes(reset.replacement));
   assert.ok(!allLogs.includes(password));
   assert.ok(!allLogs.includes(new URLSearchParams(link.hash.slice(1)).get("token")));
 });

@@ -1,0 +1,35 @@
+"use client";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { readyCycle, setBlocker } from "../../../../packages/contracts/renewals";
+import type { RenewalDetailRecord } from "../../../../packages/ui/renewals/contracts";
+import { AuthNotice, AuthSuccessMark } from "../../../../packages/ui/auth/auth-fields";
+import { NativeSelect } from "../../../../packages/ui/primitives/native-select";
+import { useDecisionAction } from "../../../../packages/ui/decisions/use-preview-action";
+import type { ReadinessAction, ReadinessCommand } from "./workflow-action";
+export function ReadinessForm({ mode, record, canWrite, action, recordHref }: { mode: "ready" | "blocker"; record: RenewalDetailRecord; canWrite: boolean; action: ReadinessAction; recordHref: string }) {
+  const [instruction, setInstruction] = useState<"renew" | "cancel">("renew"), [reason, setReason] = useState("");
+  const [error, setError] = useState(""), [reviewed, setReviewed] = useState<ReadinessCommand | null>(null), [saved, setSaved] = useState(false);
+  const state = useDecisionAction(action), heading = useRef<HTMLHeadingElement>(null), status = useRef<HTMLDivElement>(null);
+  const eligible = mode === "ready" ? record.allowedActions.includes("ready") && record.cycle.state === "open" : record.allowedActions.includes("blocker") && record.cycle.state === "ready";
+  const rejected = !!state.failure && !["connection_error", "rate_limited", "temporarily_unavailable", "session_unconfirmed"].includes(state.failure.code);
+  const disabled = !canWrite || !eligible || rejected, locked = state.pending || !!state.frozen;
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [reviewed, saved]);
+  useEffect(() => { if (error || state.failure) status.current?.focus(); }, [error, state.failure]);
+  useEffect(() => { if (!locked) return; const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; }; window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [locked]);
+  function review(event: FormEvent) {
+    event.preventDefault(); if (disabled || locked) return;
+    if (mode === "ready") { const p = readyCycle.safeParse({ expectedVersion: record.cycle.version, action: instruction, reason }); if (!p.success) { setError("Explain why approval is waived in one paragraph, up to 1,000 characters."); return; } setReviewed({ operation: "ready", input: p.data }); }
+    else { const p = setBlocker.safeParse({ expectedVersion: record.cycle.version, blocked: true, reason }); if (!p.success) { setError("Describe the provider blocker in one paragraph, up to 1,000 characters."); return; } setReviewed({ operation: "blocker", input: p.data }); }
+    setError(""); state.clearFailure();
+  }
+  async function confirm() { if (!reviewed || disabled || state.pending || state.remaining) return; const result = await state.run(reviewed); if (result?.status === "success") setSaved(true); }
+  return <div className="rr-follow"><Link href={recordHref} className="rr-clients__back" onClick={event => { if (locked) event.preventDefault(); }}>Back to renewal</Link><div className="rr-dashboard__page-heading"><h1 ref={heading} tabIndex={-1}>{saved ? mode === "ready" ? "Approval waiver recorded" : "Provider blocker recorded" : reviewed ? "Review before recording" : mode === "ready" ? "Waive client approval" : "Record provider blocker"}</h1><p>{record.cycle.service} / {record.cycle.provider}</p></div>
+    {saved ? <section className="rr-follow__success"><AuthSuccessMark /><h2>{mode === "ready" ? "Ready for provider follow-through" : "Provider work is blocked"}</h2><p>No provider operation or client email was performed.</p><Link className="rr-dashboard__primary" href={recordHref}>View updated renewal</Link></section> : <>
+      <section className="rr-follow__context"><h2>{mode === "ready" ? "An explicit staff decision" : "Keep the obstacle visible"}</h2><p>{mode === "ready" ? "Use this only when client approval is not required. Record the intended action and why approval is waived. This revokes existing decision links and makes the cycle ready; it does not claim the client approved." : "Describe what prevents provider work. A blocker must be cleared before a provider outcome can be recorded. Recording a new blocker replaces the current description."}</p>{record.cycle.blockedReason && <p>Current blocker: {record.cycle.blockedReason}</p>}</section>
+      {disabled && <AuthNotice error>This action requires current record data and writable workspace access. Return to the renewal before continuing.</AuthNotice>}
+      {reviewed ? <section className="rr-follow__panel" aria-busy={state.pending}><h2>What will be recorded</h2><dl className="rr-follow__review-list">{reviewed.operation === "ready" && <div><dt>Provider instruction</dt><dd>{reviewed.input.action === "renew" ? "Renew" : "Do not renew"}</dd></div>}<div><dt>{mode === "ready" ? "Waiver reason" : "Blocker"}</dt><dd>{reviewed.input.reason}</dd></div><div><dt>Provider outcome</dt><dd>Not performed by this action</dd></div></dl><div className="rr-follow__actions"><button type="button" className="rr-dashboard__primary" disabled={disabled || state.pending || state.remaining > 0} onClick={() => void confirm()}>{state.pending ? "Recording…" : state.remaining ? `Try again in ${state.remaining}s` : state.frozen ? "Retry original update" : "Confirm update"}</button><button type="button" className="rr-clients__outline-action" disabled={locked || rejected} onClick={() => setReviewed(null)}>Edit details</button></div></section> : <form className="rr-follow__panel rr-follow__form" onSubmit={review} noValidate><fieldset disabled={disabled || locked}>{mode === "ready" && <div className="rr-auth__field"><div className="rr-auth__label-row"><label htmlFor="ready-instruction">Provider instruction</label></div><NativeSelect id="ready-instruction" value={instruction} onChange={event => setInstruction(event.target.value as typeof instruction)}><option value="renew">Renew</option><option value="cancel">Do not renew</option></NativeSelect></div>}<div className="rr-auth__field"><div className="rr-auth__label-row"><label htmlFor="workflow-reason">{mode === "ready" ? "Why is approval waived?" : "What is blocking provider work?"}</label></div><textarea id="workflow-reason" rows={4} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} aria-describedby="workflow-reason-hint" aria-invalid={!!error} /><p id="workflow-reason-hint" className="rr-auth__hint">One paragraph, up to 1,000 characters.</p></div></fieldset><button type="submit" className="rr-dashboard__primary" disabled={disabled || locked}>Review update</button></form>}
+      {(error || state.failure) && <div ref={status} className="rr-renewal-edit__status" tabIndex={-1}><AuthNotice error>{error || state.failure?.message}{state.frozen && <p>The original request is held for retry with unchanged details.</p>}</AuthNotice></div>}
+    </>}
+  </div>;
+}

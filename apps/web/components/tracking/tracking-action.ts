@@ -1,0 +1,28 @@
+import {z} from "zod";
+import {uuid,version,archiveRecord,timezone} from "../../../../packages/contracts/api";
+import {createRenewal,dateOnly} from "../../../../packages/contracts/renewals";
+import {confirmSession} from "../auth/login-action";
+import {renewalFailure,renewalMutation} from "../renewals/renewal-action";
+const iso=z.iso.datetime({offset:true});
+const related=z.object({cycleId:uuid,service:z.string().min(1).max(120),clientName:z.string().min(1).max(120)});
+export const alertView=z.object({id:uuid,entityId:z.string().max(160),event:z.enum(["cycle.activated_overdue","cycle.blocked"]),createdAt:iso,renewal:related.nullable()});
+export const deliveryView=z.object({id:uuid,requestId:uuid,cycleId:uuid,service:z.string().min(1).max(120),clientName:z.string().min(1).max(120),revision:version,kind:z.string().max(120),status:z.string().max(120),attempts:z.number().int().min(0),runAt:iso,lastError:z.string().max(1000).nullable()});
+export const requestSummary=z.object({requestId:uuid,cycleId:uuid,revision:version,recipientEmail:z.email(),service:createRenewal.shape.service,currency:createRenewal.shape.currency,amountMinor:z.number().int().min(0).max(2147483647),term:z.string().min(1).max(160),respondBy:dateOnly,timezone,customerNote:z.string().max(1000).nullable(),createdAt:iso,deadlineAt:iso,cycleVersion:version,canResend:z.boolean(),unavailableReason:z.enum(["workspace_read_only","request_replaced","decision_recorded","cycle_unavailable","deadline_passed","contact_changed","recipient_suppressed"]).nullable()}).refine(row=>row.canResend===(row.unavailableReason===null));
+export type RequestSummary=z.infer<typeof requestSummary>;
+export type DeliveryView=z.infer<typeof deliveryView>;
+export function trackingActions(identity:string,workspaceId:string){
+ async function get<S extends z.ZodType>(path:string,schema:S,abort:AbortSignal){if(!uuid.safeParse(workspaceId).success)return renewalFailure("not_found");const signal=AbortSignal.any([abort,AbortSignal.timeout(20000)]);try{
+  if(!await confirmSession(identity,signal))return renewalFailure("unauthenticated");
+  const response=await fetch(`/api/v1/workspaces/${workspaceId}${path}`,{signal,credentials:"same-origin",cache:"no-store",headers:{"X-RenewRelay-Identity":identity}});const value:unknown=await response.json().catch(()=>null);
+  if(!await confirmSession(identity,signal))return renewalFailure("unauthenticated");
+  if(!response.ok){if(response.status===429){const n=Number(response.headers.get("Retry-After")??60);return {status:"error" as const,code:"rate_limited",message:"Too many requests. Wait before retrying.",retryAfterSeconds:Number.isFinite(n)?Math.max(1,Math.min(3600,Math.ceil(n))):60};}const error=z.object({error:z.object({code:z.string()})}).safeParse(value);return renewalFailure(response.status===401?"unauthenticated":error.success?error.data.error.code:"temporarily_unavailable");}
+  const envelope=z.object({data:z.unknown()}).safeParse(value);const parsed=schema.safeParse(envelope.success?envelope.data.data:null);return parsed.success?{status:"success" as const,data:parsed.data}:renewalFailure("temporarily_unavailable");
+ }catch{return renewalFailure("session_unconfirmed");}}
+ async function list<S extends z.ZodType<{id:string}>>(mode:"deliveries"|"renewal-alerts",schema:S,after:string|undefined,signal:AbortSignal){if(after&&!uuid.safeParse(after).success)return renewalFailure("invalid_request");const result=await get(`/${mode}?${new URLSearchParams({limit:"25",...(after?{after}:{})})}`,z.object({items:z.array(schema).max(25),nextCursor:uuid.nullable()}),signal);if(result.status==="success"){const page=result.data;if(page.items.some((row,i)=>row.id<=(i?page.items[i-1]!.id:after??""))||page.nextCursor!==null&&page.nextCursor!==page.items.at(-1)?.id)return renewalFailure("temporarily_unavailable");}return result;}
+ return {deliveries:(after:string|undefined,signal:AbortSignal)=>list("deliveries",deliveryView,after,signal),alerts:async(after:string|undefined,signal:AbortSignal)=>{const result=await list("renewal-alerts",alertView,after,signal);if(result.status==="success"&&result.data.items.some(row=>row.renewal&&row.entityId!==row.renewal.cycleId))return renewalFailure("temporarily_unavailable");return result;},request:async(cycleId:string,requestId:string,signal:AbortSignal)=>{if(!uuid.safeParse(cycleId).success||!uuid.safeParse(requestId).success)return renewalFailure("invalid_request");const result=await get(`/cycles/${cycleId}/requests/${requestId}`,requestSummary,signal);return result.status==="success"&&(result.data.requestId!==requestId||result.data.cycleId!==cycleId)?renewalFailure("temporarily_unavailable"):result;}};
+}
+export type ResendAction=(input:z.infer<typeof archiveRecord>,signal:AbortSignal)=>Promise<{status:"success";version:number}|ReturnType<typeof renewalFailure>>;
+export function resendAction(identity:string,workspaceId:string,cycleId:string,requestId:string,revision:number):ResendAction{
+ const action=renewalMutation(identity,workspaceId,`/cycles/${cycleId}/requests/${requestId}/resend`,"POST",archiveRecord,(value,input)=>{const result=z.object({data:z.object({requestId:uuid,revision:version,version,queued:z.literal(true)})}).safeParse(value);return result.success&&result.data.data.requestId===requestId&&result.data.data.revision===revision&&result.data.data.version===input.expectedVersion+1?{version:result.data.data.version}:null;});
+ return async(input,signal)=>{if(!uuid.safeParse(cycleId).success||!uuid.safeParse(requestId).success||!version.safeParse(revision).success)return renewalFailure("invalid_request");const result=await action(input,signal);return result.status==="success"?{status:"success",...result.value}:result;};
+}

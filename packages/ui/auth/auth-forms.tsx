@@ -154,9 +154,9 @@ export function ResetPasswordForm(props: Props & { invalidLink?: boolean }) {
   const state = useSubmission(props.action, props.onNavigate);
   const [errors, setErrors] = useState<Errors>({});
   const [saved, setSaved] = useState(false);
-  if (props.invalidLink) return <><AuthBack /><AuthHeading title="This link has expired">Request a new password reset link to continue.</AuthHeading><a className="rr-auth__submit" href="/forgot-password">Request another link</a></>;
+  if (props.invalidLink) return <><AuthBack /><AuthHeading title="This reset link isn’t available">Request a new password reset link to continue.</AuthHeading><a className="rr-auth__submit" href="/forgot-password">Request another link</a></>;
   if (saved) return <><AuthSuccessMark /><AuthHeading title="Password updated">Log in with your new password to continue.</AuthHeading>{props.preview && <AuthNotice>Preview only. No password was changed.</AuthNotice>}<a className="rr-auth__submit" href="/login">Continue to log in</a></>;
-  return <><AuthBack /><AuthHeading title="Choose a new password">Use a password you haven’t used for this account before.</AuthHeading>
+  return <><AuthBack /><AuthHeading title="Choose a new password">Choose a strong password. Saving it signs out your existing sessions; your authenticator stays enabled.</AuthHeading>
     <Form pending={state.pending} onSubmit={async (values, form) => {
       if (showErrors(validate(values, "reset"), form, setErrors)) return;
       if (await state.submit({ operation: "reset-password", newPassword: read(values, "password") })) { form.reset(); setSaved(true); }

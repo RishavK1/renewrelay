@@ -117,10 +117,11 @@ export async function batch4Scenarios(t, { api, expect, second, owner, staff, ad
     assert.equal(duplicate.token, null);
     const tokenFromMail = async () => {
       const text = (await captureMail(person.email, /reset-password/)).text;
-      return new URL(text.match(/https?:\/\/[^\s]+/)[0]).pathname.split("/").at(-1);
+      const link=new URL(text.match(/https?:\/\/[^\s]+/)[0]);
+      assert.equal(link.pathname,"/reset-password");const token=new URLSearchParams(link.hash.slice(1)).get("token");assert.match(token,/^[A-Za-z0-9_-]{16,128}$/);return token;
     };
     const expired = await tokenFromMail();
-    await adminDb.verification.updateMany({ where: { identifier: "reset-password:" + expired }, data: { expiresAt: new Date(0) } });
+    assert.equal((await adminDb.verification.updateMany({ where: { identifier: "reset-password:" + expired }, data: { expiresAt: new Date(0) } })).count,1);
     await expect(await api("/api/auth/reset-password", { method: "POST", headers: person.headers,
       body: { token: expired, newPassword: "Synthetic-New-Password-91!" } }), 400);
     await expect(await requestReset(person.email), 200);

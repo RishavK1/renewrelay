@@ -8,10 +8,10 @@ import { createContact, updateContact, updateClient } from "../../contracts/api"
 import { AuthField, AuthNotice } from "../auth/auth-fields";
 import type { ClientEditorTarget, ClientRecordAction, ClientRecordCommand, ClientRecordResult, ClientView, ContactView } from "./contracts";
 
-type Props = { open: boolean; target: ClientEditorTarget; canWrite: boolean; action: ClientRecordAction; onClose: () => void; onSaved: (record: ClientView | ContactView) => void; preview?: boolean };
+type Props = { open: boolean; target: ClientEditorTarget; canWrite: boolean; action: ClientRecordAction; onClose: () => void; onSaved: (record: ClientView | ContactView) => void; preview?: boolean; suspended?: boolean };
 type Failure = Extract<ClientRecordResult, { status: "error" }>;
 
-export function ClientRecordEditor({ open, target, canWrite, action, onClose, onSaved, preview }: Props) {
+export function ClientRecordEditor({ open, target, canWrite, action, onClose, onSaved, preview, suspended = false }: Props) {
   const isClient = target.kind === "client";
   const existing = target.kind === "contact-edit" ? target.contact : null;
   const title = isClient ? "Edit client name" : existing ? "Edit contact" : "Add a contact";
@@ -30,18 +30,25 @@ export function ClientRecordEditor({ open, target, canWrite, action, onClose, on
   const blocked = !canWrite || !!failure && ["stale_version", "idempotency_conflict", "workspace_read_only", "archived", "forbidden", "unauthenticated", "mfa_required", "email_unverified", "workspace_deleting", "not_found"].includes(failure.code);
   const locked = pending || !!retryCommand || blocked;
   function focus(field: string) { (form.current?.elements.namedItem(field) as HTMLElement | null)?.focus(); }
-  function close() { if (!request.current) dialog.current?.close(); }
+  function close() { if (!request.current && !retryCommand) dialog.current?.close(); }
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
+    if (!pending && !retryCommand) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pending, retryCommand]);
+  useEffect(() => {
     const element = dialog.current;
+    if (suspended) { if (element?.open) element.close(); return; }
     if (open && element && !element.open) { returnTarget.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; element.showModal(); focus("name"); }
     else if (!open && element?.open) element.close();
-  }, [open]);
+  }, [open, suspended]);
   useEffect(() => {
-    if (!open) return;
+    if (!open || suspended) return;
     const previous = document.body.style.overflow; document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previous; };
-  }, [open]);
+  }, [open, suspended]);
   useEffect(() => {
     if (!retryUntil) return;
     const sync = () => setRemaining(Math.max(0, Math.ceil((retryUntil - Date.now()) / 1000)));
@@ -89,7 +96,8 @@ export function ClientRecordEditor({ open, target, canWrite, action, onClose, on
       if (!controller.signal.aborted) { setRetryCommand(command); setFailure({ status: "error", code: "connection_error", message: "The result couldn’t be confirmed. Retry the same request before changing these details." }); }
     } finally { if (!controller.signal.aborted) { request.current = null; setPending(false); } }
   }
-  return <dialog ref={dialog} className="rr-client-dialog" aria-labelledby="client-editor-title" aria-describedby="client-editor-description" onCancel={event => { if (request.current) event.preventDefault(); }} onClose={() => {
+  return <dialog ref={dialog} className="rr-client-dialog" aria-labelledby="client-editor-title" aria-describedby="client-editor-description" onCancel={event => { if (request.current || retryCommand) event.preventDefault(); }} onClose={() => {
+    if (suspended) return;
     onClose();
     window.requestAnimationFrame(() => { if (returnTarget.current?.isConnected) returnTarget.current.focus(); else document.querySelector<HTMLElement>(".rr-dashboard__page-heading h1")?.focus(); });
   }} onClick={event => {
@@ -97,16 +105,16 @@ export function ClientRecordEditor({ open, target, canWrite, action, onClose, on
     const bounds = event.currentTarget.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close();
   }}>
-    <button type="button" className="rr-client-dialog__close rr-dashboard__icon-button" onClick={close} disabled={pending} aria-label="Close editor"><X size={20} aria-hidden="true" /></button>
+    <button type="button" className="rr-client-dialog__close rr-dashboard__icon-button" onClick={close} disabled={pending || !!retryCommand} aria-label="Close editor"><X size={20} aria-hidden="true" /></button>
     <p className="rr-client-dialog__workspace">{target.client.name}</p><h2 id="client-editor-title">{title}</h2>
     <p id="client-editor-description">{isClient ? "Use the name your team recognises." : "Keep the right person’s name and email with this client. Saving a contact doesn’t send them an email."}</p>
     <form ref={form} onSubmit={submit} noValidate aria-busy={pending}>
       <AuthField id="record-name" name="name" label={isClient ? "Client name" : "Full name"} value={name} onChange={event => change("name", event.target.value)} readOnly={locked} maxLength={120} autoComplete="off" required error={errors.name} />
       {!isClient && <AuthField id="record-email" name="email" label="Email address" value={email} type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={254} onChange={event => change("email", event.target.value)} readOnly={locked} required error={errors.email} />}
       {existing && email.trim().toLowerCase() !== existing.email.toLowerCase() && <AuthNotice>Changing this email invalidates existing decision links for open renewals. Send a new decision request when needed.</AuthNotice>}
-      {failure && <AuthNotice error>{failure.message}{failure.recovery && <a className="rr-auth__notice-link" href={failure.recovery}>Restore account access</a>}{failure.code === "stale_version" && <p>Close this editor and review the latest record before editing again.</p>}</AuthNotice>}
+      {failure && <AuthNotice error>{failure.message}{failure.recovery && <a className="rr-auth__notice-link" href={failure.recovery}>Restore account access</a>}</AuthNotice>}
       {preview && <p className="rr-client-dialog__preview">Preview only. Changes stay in this browser’s temporary UI session.</p>}
-      <div className="rr-client-dialog__actions"><button type="button" className="rr-client-dialog__cancel" onClick={close} disabled={pending}>Cancel</button><button type="submit" className="rr-client-dialog__submit" disabled={pending || blocked || remaining > 0}>{pending ? "Saving…" : remaining > 0 ? `Try again in ${remaining}s` : retryCommand ? "Retry request" : target.kind === "contact-create" ? "Add contact" : "Save changes"}</button></div>
+      <div className="rr-client-dialog__actions"><button type="button" className="rr-client-dialog__cancel" onClick={close} disabled={pending || !!retryCommand}>Cancel</button><button type="submit" className="rr-client-dialog__submit" disabled={pending || blocked || remaining > 0}>{pending ? "Saving…" : remaining > 0 ? `Try again in ${remaining}s` : retryCommand ? "Retry request" : target.kind === "contact-create" ? "Add contact" : "Save changes"}</button></div>
     </form>
   </dialog>;
 }

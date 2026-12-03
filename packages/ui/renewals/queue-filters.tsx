@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { cycleFilter } from "../../contracts/renewals";
 import { AuthField, AuthNotice } from "../auth/auth-fields";
 import { NativeSelect } from "../primitives/native-select";
 import { renewalStatusLabels } from "./renewal-views";
 import type { RenewalFilters } from "./organization-contracts";
-export function QueueFilters({ applied, clients, operators, fixedClientId, onApply }: { applied: RenewalFilters; clients: Record<string, string>; operators: Record<string, string>; fixedClientId?: string; onApply: (filters: RenewalFilters) => void }) {
+export function QueueFilters({ applied, clients, operators, fixedClientId, onApply, choices }: { applied: RenewalFilters; clients: Record<string, string>; operators: Record<string, string>; fixedClientId?: string; onApply: (filters: RenewalFilters) => void; choices?: ReactNode }) {
   const [error, setError] = useState("");
   const [reset, setReset] = useState(0);
   const errorRef = useRef<HTMLDivElement>(null);
@@ -28,5 +28,5 @@ export function QueueFilters({ applied, clients, operators, fixedClientId, onApp
     {select("operatorId", "Assigned member", operators, applied.operatorId)}
     {select("billingStatus", "Agency invoice status", { not_applicable: "Not applicable", to_invoice: "To invoice", invoiced: "Invoiced" }, applied.billingStatus)}
     <AuthField id="filter-from" name="from" type="date" label="Next action from" defaultValue={applied.from ?? ""} /><AuthField id="filter-through" name="through" type="date" label="Next action through" defaultValue={applied.through ?? ""} />
-  </div><p className="rr-auth__hint">Archived items are hidden by default. Choose a status or agency invoice status to include matching archived items.</p>{error && <div ref={errorRef} tabIndex={-1}><AuthNotice error>{error}</AuthNotice></div>}<div className="rr-follow__actions"><button className="rr-dashboard__primary" type="submit">Apply filters</button><button className="rr-clients__outline-action" type="button" onClick={() => { setError(""); setReset(value => value + 1); onApply({ limit: 25, ...(fixedClientId ? { clientId: fixedClientId } : {}) }); }}>Clear filters</button></div></form></details>;
+  </div>{choices}<p className="rr-auth__hint">Archived items are hidden by default. Choose a status or agency invoice status to include matching archived items.</p>{error && <div ref={errorRef} tabIndex={-1}><AuthNotice error>{error}</AuthNotice></div>}<div className="rr-follow__actions"><button className="rr-dashboard__primary" type="submit">Apply filters</button><button className="rr-clients__outline-action" type="button" onClick={() => { setError(""); setReset(value => value + 1); onApply({ limit: 25, ...(fixedClientId ? { clientId: fixedClientId } : {}) }); }}>Clear filters</button></div></form></details>;
 }

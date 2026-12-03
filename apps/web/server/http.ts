@@ -66,6 +66,11 @@ async function actor(request: Request): Promise<Actor> {
   if (session.user.twoFactorEnabled && !session.session.mfaVerifiedAt) {
     throw new DomainError(403, "mfa_required", "Verify two-factor authentication for this session.");
   }
+  // Bind reads and writes to the page's identity without trusting a client actor.
+  const expectedIdentity = request.headers.get("X-RenewRelay-Identity");
+  if (expectedIdentity !== null && expectedIdentity !== session.user.id) {
+    throw new DomainError(401, "unauthenticated", "Your account session changed. Sign in again.");
+  }
   return { id: session.user.id, email: session.user.email.toLowerCase(), authenticatedAt: session.session.createdAt,
     mfaVerified: !!session.user.twoFactorEnabled && !!session.session.mfaVerifiedAt };
 }

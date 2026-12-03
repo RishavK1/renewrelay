@@ -5,11 +5,11 @@ import { pageResult, type Page } from "../pagination";
 import { dateText } from "../renewal-dates";
 import { findCycle } from "../renewals/records";
 
-export function decisionResponses(db: PrismaClient, actor: Actor, workspaceId: string, cycleId: string, page: Page) {
+export function decisionResponses(db: PrismaClient, actor: Actor, workspaceId: string, cycleId: string, page: Page, responseId?: string) {
   return withWorkspace(db, actor, workspaceId, allStaff, false, async ({ tx }) => {
     await findCycle(tx, workspaceId, cycleId);
     const limit = page.limit ?? 25;
-    const scope = { workspaceId, request: { cycleId } };
+    const scope = { workspaceId, request: { cycleId }, ...(responseId ? { id: responseId } : {}) };
     const cursor = page.after ? await tx.decisionResponse.findFirst({
       where: { ...scope, id: page.after }, select: { createdAt: true, id: true },
     }) : null;
@@ -43,4 +43,10 @@ export function decisionResponses(db: PrismaClient, actor: Actor, workspaceId: s
       resolution: byResponse.get(response.id) ?? null,
     })), limit);
   });
+}
+
+export async function getDecisionResponse(db: PrismaClient, actor: Actor, workspaceId: string, cycleId: string, responseId: string) {
+  const page = await decisionResponses(db, actor, workspaceId, cycleId, { limit: 1 }, responseId);
+  if (!page.items[0]) throw new DomainError(404, "not_found", "This response is no longer available.");
+  return page.items[0];
 }

@@ -2,7 +2,7 @@
 
 import { isUnconfirmedResult } from "../decisions/action-policy";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check } from "lucide-react";
 import { createRenewal, schedule, type CreateRenewal } from "../../contracts/renewals";
@@ -17,7 +17,7 @@ const stageFields = [["clientId", "service", "provider", "operatorId", "recurren
 type Draft = Omit<CreateRenewal, "noticeBy" | "respondBy" | "term" | "supplierCostMinor" | "clientQuoteMinor" | "payer" | "recurrence"> & { noticeBy: string; respondBy: string; term: string; cost: string; quote: string; payer: "" | CreateRenewal["payer"]; recurrence: "" | CreateRenewal["recurrence"] };
 type Failure = Extract<RenewalCreateResult, { status: "error" }>;
 
-export function RenewalForm({ clients, operators, timezone, action, initialClientId, canWrite, preview = false }: { clients: ClientView[]; operators: OperatorOption[]; timezone: string; action: RenewalCreateAction; initialClientId?: string; canWrite: boolean; preview?: boolean }) {
+export function RenewalForm({ clients, operators, timezone, action, initialClientId, canWrite, preview = false, clientsHref = "/clients", listHref = "/dashboard", detailHref, onClientChange, choices }: { clients: ClientView[]; operators: OperatorOption[]; timezone: string; action: RenewalCreateAction; initialClientId?: string; canWrite: boolean; preview?: boolean; clientsHref?: string; listHref?: string; detailHref?: (id: string) => string; onClientChange?: (id: string) => void; choices?: ReactNode }) {
   const activeClients = clients.filter(client => !client.archivedAt);
   const activeOperators = operators.filter(operator => !operator.removedAt);
   const [draft, setDraft] = useState<Draft>({ clientId: activeClients.some(row => row.id === initialClientId) ? initialClientId! : "", operatorId: "", service: "", provider: "", recurrence: "", expiryOn: "", noticeBy: "", respondBy: "", term: "", currency: "", cost: "", quote: "", payer: "", rebillable: false, autoRenew: false, mode: "activate" });
@@ -35,7 +35,8 @@ export function RenewalForm({ clients, operators, timezone, action, initialClien
   const heading = useRef<HTMLHeadingElement>(null);
   const currencies = Intl.supportedValuesOf("currency");
   useEffect(() => () => request.current?.abort(), []);
-  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [step, confirmed]);
+  useEffect(() => { if (!pending && !snapshot) return; const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; }; window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [pending, snapshot]);
+  useEffect(() => { heading.current?.focus(); }, [step, confirmed]);
   useEffect(() => {
     if (!retryUntil) return;
     const sync = () => setRemaining(Math.max(0, Math.ceil((retryUntil - Date.now()) / 1000)));
@@ -43,8 +44,10 @@ export function RenewalForm({ clients, operators, timezone, action, initialClien
   }, [retryUntil]);
   const blocked = !canWrite || !!failure && ["idempotency_conflict", "workspace_read_only", "workspace_deleting", "forbidden", "unauthenticated", "mfa_required", "email_unverified", "item_limit"].includes(failure.code);
   const locked = pending || !!snapshot || blocked;
+  useEffect(() => { if (initialClientId && step === 0 && !locked && activeClients.some(client => client.id === initialClientId)) setDraft(previous => previous.clientId ? previous : { ...previous, clientId: initialClientId }); }, [clients, initialClientId, step, locked]);
   function change<K extends keyof Draft>(field: K, value: Draft[K]) {
     if (locked) return;
+    if (field === "clientId" && typeof value === "string") onClientChange?.(value);
     setDraft(previous => ({ ...previous, [field]: value, ...(field === "payer" && value !== "agency" ? { rebillable: false } : {}) }));
     setErrors({}); setFailure(null);
   }
@@ -116,14 +119,15 @@ export function RenewalForm({ clients, operators, timezone, action, initialClien
   const summary = review && <dl className="rr-renewal__review">
     {Object.entries({ Client: clientName, Service: review.service, Provider: review.provider, "Assigned to": activeOperators.find(row => row.userId === review.operatorId)?.label ?? "Team member", Recurrence: review.recurrence === "once" ? "One time" : review.recurrence, "Expiry date": review.expiryOn, "Provider notice": review.noticeBy ?? "Not recorded", "Client response": review.respondBy ?? "Not recorded", Timezone: timezone, "Provider paid by": review.payer === "agency" ? "Agency" : "Client", "Supplier cost (internal)": displayMoney(review.supplierCostMinor, review.currency), "Client quote": displayMoney(review.clientQuoteMinor, review.currency), Terms: review.term ?? "Not recorded", Rebillable: review.rebillable ? "Yes" : "No", "Provider auto-renew": review.autoRenew ? "Enabled at provider" : "Not recorded as enabled" }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
   </dl>;
-  if (!activeClients.length || !activeOperators.length) return <div className="rr-clients__loading"><h1>Add a renewal</h1><p>{!activeClients.length ? "Add an active client before setting up a renewal." : "An active workspace member is required to assign this renewal."}</p><Link className="rr-dashboard__primary" href="/clients">Go to clients</Link></div>;
-  if (confirmed) return <div className="rr-renewal"><span className="rr-auth__success-mark" aria-hidden="true"><Check size={26} /></span><div className="rr-dashboard__page-heading"><h1 ref={heading} tabIndex={-1}>{preview ? "Renewal preview ready" : "Renewal added"}</h1><p>{confirmed.cycle.state === "draft" ? "Saved as a draft for later activation." : "Open for tracking. Provider completion is a separate action."}</p></div>{preview && <AuthNotice>No backend renewal was created, provider contacted, message sent or charge made. This record is temporary preview data.</AuthNotice>}{summary}<Link className="rr-dashboard__primary" href={`/renewals/${confirmed.cycle.id}`}>{preview ? "View renewal preview" : "View renewal"}</Link><Link className="rr-clients__back" href="/dashboard">All renewals</Link></div>;
+  if (!activeClients.length || !activeOperators.length) return <div className="rr-clients__loading"><h1>Add a renewal</h1><p>{!activeClients.length ? "Add an active client before setting up a renewal." : "An active workspace member is required to assign this renewal."}</p><Link className="rr-dashboard__primary" href={clientsHref}>Go to clients</Link></div>;
+  if (confirmed) return <div className="rr-renewal"><span className="rr-auth__success-mark" aria-hidden="true"><Check size={26} /></span><div className="rr-dashboard__page-heading"><h1 ref={heading} tabIndex={-1}>{preview ? "Renewal preview ready" : "Renewal added"}</h1><p>{confirmed.cycle.state === "draft" ? "Saved as a draft for later activation." : "Open for tracking. Provider completion is a separate action."}</p></div>{preview && <AuthNotice>No backend renewal was created, provider contacted, message sent or charge made. This record is temporary preview data.</AuthNotice>}{summary}<Link className="rr-dashboard__primary" href={detailHref ? detailHref(confirmed.cycle.id) : `/renewals/${confirmed.cycle.id}`}>{preview ? "View renewal preview" : "View renewal"}</Link><Link className="rr-clients__back" href={listHref}>All renewals</Link></div>;
   return <div className="rr-renewal">
-    <Link className="rr-clients__back" href="/clients" onClick={event => { if (pending) event.preventDefault(); }}><ArrowLeft size={16} aria-hidden="true" />Back to clients</Link>
+    <Link className="rr-clients__back" href={clientsHref} onClick={event => { if (pending || snapshot) event.preventDefault(); }}><ArrowLeft size={16} aria-hidden="true" />Back to clients</Link>
     <div className="rr-dashboard__page-heading"><h1 ref={heading} tabIndex={-1}>Add a renewal</h1><p>Set the service, dates and terms your team needs to follow through.</p></div>
     <ol className="rr-renewal__steps" aria-label="Renewal setup progress">{stages.map((stage, index) => <li key={stage} aria-current={step === index ? "step" : undefined} data-complete={index < step}><span>{index + 1}</span>{stage}</li>)}</ol>
     <form ref={form} onSubmit={submit} noValidate aria-busy={pending}>
       <section className="rr-renewal__panel" aria-labelledby="renewal-step-title"><h2 id="renewal-step-title">{stages[step]}</h2>
+        {step === 0 && choices}
         {step === 0 && <div className="rr-renewal__fields">
           {select("clientId", "Client", activeClients.map(client => ({ value: client.id, label: client.name })))}
           <AuthField label="Service name" id="renewal-service" name="service" value={draft.service} maxLength={120} onChange={event => change("service", event.target.value)} readOnly={locked} placeholder="e.g. Website hosting" required error={errors.service} />
@@ -143,7 +147,7 @@ export function RenewalForm({ clients, operators, timezone, action, initialClien
         </div>}
         {step === 3 && <>{summary}<fieldset className="rr-renewal__mode" disabled={locked}><legend>How should this record start?</legend><label><input type="radio" name="mode" checked={draft.mode === "activate"} onChange={() => change("mode", "activate")} />Track now <small>Open for team follow-up; no message or provider action.</small></label><label><input type="radio" name="mode" checked={draft.mode === "draft"} onChange={() => change("mode", "draft")} />Save as draft <small>Keep a complete record for later activation.</small></label></fieldset></>}
       </section>
-      {failure && <AuthNotice error>{failure.message}{failure.recovery && <Link className="rr-auth__notice-link" href={failure.recovery}>Restore account access</Link>}</AuthNotice>}
+      {failure && <AuthNotice error>{failure.message}{(failure.recovery || ["unauthenticated", "email_unverified", "mfa_required"].includes(failure.code)) && <Link className="rr-auth__notice-link" href={failure.recovery ?? "/auth-complete"}>Restore account access</Link>}</AuthNotice>}
       <div className="rr-renewal__actions"><button type="button" className="rr-clients__outline-action" disabled={step === 0 || locked} onClick={() => { setErrors({}); setStep(previous => previous - 1); }}>Back</button><button type="submit" className="rr-dashboard__primary" disabled={pending || blocked || remaining > 0}>{pending ? "Saving…" : remaining > 0 ? `Try again in ${remaining}s` : snapshot ? "Retry reviewed request" : step < 3 ? "Continue" : draft.mode === "draft" ? "Save as draft" : "Add renewal"}</button></div>
       {preview && <p className="rr-renewal__preview">UI preview only. No client request, provider renewal or payment is made.</p>}
     </form>

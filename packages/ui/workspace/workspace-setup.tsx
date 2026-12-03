@@ -13,7 +13,7 @@ import type { WorkspaceCreateAction, WorkspaceCreateResult, WorkspaceDraft, Work
 import { workspaceTimezones, timezoneDescription } from "./timezones";
 
 type Failure = Extract<WorkspaceCreateResult, { status: "error" }>;
-type Props = { action: WorkspaceCreateAction; preview?: boolean; onCreated?: (workspace: WorkspaceView) => void; onContinue?: (workspace: WorkspaceView) => void };
+type Props = { action: WorkspaceCreateAction; preview?: boolean; onCreated?: (workspace: WorkspaceView) => void; onContinue?: (workspace: WorkspaceView) => void; mainId?: string };
 const recoveryText = { login: "Log in again", "check-email": "Verify your email", "setup-authenticator": "Set up authenticator", "two-factor": "Verify authenticator" };
 
 function WorkspaceSummary({ name, timezone }: WorkspaceDraft) {
@@ -31,7 +31,7 @@ function WorkspaceSummary({ name, timezone }: WorkspaceDraft) {
   </>;
 }
 
-export function WorkspaceSetup({ action, preview = false, onCreated, onContinue }: Props) {
+export function WorkspaceSetup({ action, preview = false, onCreated, onContinue, mainId }: Props) {
   const [draft, setDraft] = useState<WorkspaceDraft>({ name: "", timezone: "" });
   const [zones, setZones] = useState<string[]>(["UTC"]);
   const [detection, setDetection] = useState<"detecting" | "detected" | "unavailable" | "selected">("detecting");
@@ -45,6 +45,12 @@ export function WorkspaceSetup({ action, preview = false, onCreated, onContinue 
   const [remaining, setRemaining] = useState(0);
   const request = useRef<AbortController | null>(null);
   const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!pending && !retryDraft) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pending, retryDraft]);
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
     let detected = "";
@@ -116,13 +122,15 @@ export function WorkspaceSetup({ action, preview = false, onCreated, onContinue 
       if (!controller.signal.aborted) { setPending(false); request.current = null; }
     }
   }
-  return <AuthShell screen="workspace-setup" preview={preview} previewMessage="Design preview. No workspace or trial is created. Use sample details." asideContent={<WorkspaceSummary {...(created ?? draft)} />}>
+  return <AuthShell screen="workspace-setup" mainId={mainId} preview={preview} previewMessage="Design preview. No workspace or trial is created. Use sample details." asideContent={<WorkspaceSummary {...(created ?? draft)} />}>
     {created ? <>
       <AuthSuccessMark /><AuthHeading title={preview ? "Your setup looks good" : "Your workspace is ready"}>{preview ? "Here’s a preview of your workspace details." : "Your agency now has a shared home for its renewals."}</AuthHeading>
       {preview && <AuthNotice>No workspace or trial was created. This is a UI preview.</AuthNotice>}
       <dl className="rr-workspace__result"><div><dt>Workspace name</dt><dd>{created.name}</dd></div><div><dt>Timezone</dt><dd>{created.timezone}</dd></div><div><dt>Your role</dt><dd>{created.role === "owner" ? "Owner" : created.role}</dd></div></dl>
+      {!preview && <><button type="button" className="rr-auth__submit rr-auth__after-form" onClick={() => onContinue?.(created)} disabled={!onContinue}>Open workspace</button><a className="rr-auth__text-button" href="/workspaces">All workspaces</a></>}
       {preview && <><button type="button" className="rr-auth__submit rr-auth__after-form" onClick={() => onContinue?.(created)} disabled={!onContinue}>Preview your workspace</button><Link className="rr-auth__text-button" href="/workspaces">Choose another workspace</Link><button className="rr-auth__text-button" type="button" onClick={() => setCreated(null)}>Back to setup preview</button><a className="rr-auth__text-button" href="/auth-complete">Back to account preview</a></>}
     </> : <>
+      {!preview && <a className="rr-auth__back" href="/workspaces">Back to workspaces</a>}
       <p className="rr-workspace__intro-label">Workspace setup</p>
       <AuthHeading title="Create your workspace">Give your agency’s renewals a shared home. Start with a name and the timezone your team works in.</AuthHeading>
       <form ref={form} className="rr-auth__form" onSubmit={submit} noValidate aria-busy={pending}>

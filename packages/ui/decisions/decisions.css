@@ -8,3 +8,5 @@
 .rr-decision-responses__note + .rr-clients__outline-action { margin-top:16px; }
 @media(max-width:600px) { .rr-decision-staff__form > .rr-dashboard__primary { justify-self:stretch; width:100%; } }
 @media(forced-colors:active) { .rr-client-decision :is(input,textarea):focus { outline:2px solid Highlight; outline-offset:-2px; box-shadow:none; } }
+
+.rr-decision__status{outline:none;scroll-margin-block:24px}.rr-decision-staff__confirmation{margin-top:24px}.rr-decision-staff__confirmation>p{overflow-wrap:anywhere;line-height:1.7}.rr-decision-staff__confirmation blockquote{white-space:pre-wrap;overflow-wrap:anywhere;margin:20px 0;line-height:1.7}.rr-decision-staff>.rr-decision__status{margin-top:24px}.rr-client-decision__action>.rr-decision__status{margin-top:24px}.rr-decision-staff__links>*{max-width:100%}@media(max-width:600px){.rr-decision-staff__links{flex-direction:column;align-items:stretch}.rr-decision-staff__links>*{text-align:center;justify-content:center}}

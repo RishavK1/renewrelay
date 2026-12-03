@@ -422,7 +422,9 @@ test("Foundation over HTTP with real PostgreSQL and local SMTP", { timeout: 180_
     }), 200);
     const { text } = await captureMail(staff.email, /reset-password/);
     const resetUrl = new URL(text.match(/https?:\/\/[^\s]+/)?.[0]);
-    const token = resetUrl.pathname.split("/").at(-1);
+    assert.equal(resetUrl.pathname,"/reset-password");
+    const token = new URLSearchParams(resetUrl.hash.slice(1)).get("token");
+    assert.match(token,/^[A-Za-z0-9_-]{16,128}$/);
     await expect(await api("/api/auth/reset-password", {
       method: "POST", body: { token, newPassword: "RenewRelay-Recovered-91@" },
     }), 200);

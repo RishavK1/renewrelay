@@ -16,11 +16,12 @@ type Props = {
   onClose: () => void;
   onCreated: (client: ClientView) => void;
   preview?: boolean;
+  suspended?: boolean;
 };
 type Failure = Extract<ClientCreateResult, { status: "error" }>;
 const recoveryLabel = { "/login": "Log in again", "/check-email": "Verify email", "/two-factor": "Verify authenticator", "/setup-authenticator": "Set up authenticator" };
 
-export function AddClientDialog({ open, workspace, canCreateClient, action, onClose, onCreated, preview = false }: Props) {
+export function AddClientDialog({ open, workspace, canCreateClient, action, onClose, onCreated, preview = false, suspended = false }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const successHeading = useRef<HTMLHeadingElement>(null);
@@ -37,13 +38,20 @@ export function AddClientDialog({ open, workspace, canCreateClient, action, onCl
   function focusName() { (form.current?.elements.namedItem("name") as HTMLInputElement | null)?.focus(); }
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
+    if (!pending && !retryDraft) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pending, retryDraft]);
+  useEffect(() => {
     const element = dialog.current;
     if (!element) return;
+    if (suspended) { if (element.open) element.close(); return; }
     if (open) {
       if (!element.open) { returnTarget.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; element.showModal(); }
       if (created) successHeading.current?.focus(); else focusName();
     } else if (element.open) element.close();
-  }, [open, created]);
+  }, [open, created, suspended]);
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
@@ -86,6 +94,7 @@ export function AddClientDialog({ open, workspace, canCreateClient, action, onCl
     } finally { if (!controller.signal.aborted) { request.current = null; setPending(false); } }
   }
   return <dialog ref={dialog} className="rr-client-dialog" aria-labelledby="add-client-title" aria-describedby="add-client-description" onCancel={event => { if (request.current) event.preventDefault(); }} onClose={() => {
+    if (suspended) return;
     if (open) onClose();
     const target = returnTarget.current;
     window.requestAnimationFrame(() => {
@@ -112,7 +121,7 @@ export function AddClientDialog({ open, workspace, canCreateClient, action, onCl
       <p id="add-client-description">Start with their name. You can add contacts and renewal details in separate steps.</p>
       <form ref={form} onSubmit={submit} noValidate aria-busy={pending}>
         <AuthField label="Client name" id="client-name" name="name" value={name} onChange={event => { if (!locked) { setName(event.target.value); setFieldError(""); setFailure(null); } }} readOnly={locked} maxLength={120} autoComplete="off" placeholder="e.g. Acme Studio" hint="Use the name your team recognises. Up to 120 characters." error={fieldError} required />
-        {!canCreateClient && <AuthNotice error>This workspace currently doesn’t permit adding clients.</AuthNotice>}
+        {!canCreateClient && !failure && <AuthNotice error>This workspace currently doesn’t permit adding clients.</AuthNotice>}
         {failure && <AuthNotice error>{failure.message}{failure.recovery && <a className="rr-auth__notice-link" href={failure.recovery}>{recoveryLabel[failure.recovery]}</a>}{conflict && <p className="rr-client-dialog__reconcile">Check your workspace’s client records before starting a new request.</p>}</AuthNotice>}
         {preview && <p className="rr-client-dialog__preview">UI preview only. Use a sample client name.</p>}
         <div className="rr-client-dialog__actions"><button className="rr-client-dialog__cancel" type="button" onClick={close} disabled={pending}>Cancel</button><button className="rr-client-dialog__submit" type="submit" disabled={pending || remaining > 0 || conflict || accessBlocked || !canCreateClient}>{pending ? "Adding client…" : remaining > 0 ? `Try again in ${remaining}s` : retryDraft ? "Retry client request" : "Add client"}</button></div>

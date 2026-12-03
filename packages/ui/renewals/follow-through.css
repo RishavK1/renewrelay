@@ -10,3 +10,5 @@
 .rr-follow :is(.rr-follow__panel,.rr-follow__success,.rr-follow__status) > .rr-follow__review-list + p { margin-top:20px; }
 .rr-follow__form > .rr-follow__hint,
 .rr-follow__form fieldset > .rr-follow__hint { margin:0; }
+/* A review-table divider must not touch its following permission/error notice. */
+.rr-follow .rr-follow__review-list + .rr-auth__notice { margin-top:20px; }

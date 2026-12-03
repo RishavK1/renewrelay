@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import {WorkspaceLink as Link} from "../primitives/workspace-links";
 import { ArrowUpRight } from "lucide-react";
 import { AuthNotice } from "../auth/auth-fields";
 import type { TeamWorkspace } from "../team/contracts";

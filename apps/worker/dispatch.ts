@@ -62,7 +62,7 @@ export async function dispatchMailBatch(db: PrismaClient, options: DispatchOptio
   await clearStaleInternalMail(db, new Date(), options.deduplicated);
   const workspaces = await dueWorkspaces(db, options.after);
   const lanes = [
-    { name: "invitation", run: (id: string) => processMail(db, options.sendInvitation, options.credentials, id) },
+    { name: "invitation", run: (id: string) => processMail(db, options.sendInvitation, options.credentials, id, options.origin) },
     { name: "decision", run: (id: string) => processDecisionMail(db, options.sendTransactional, options.credentials,
       options.origin, options.deduplicated, new Date(), id, false) },
     { name: "internal", run: (id: string) => processInternalMail(db, options.sendTransactional, { workspaceId: id, maintenance: false, credentials: options.credentials, deduplicated: options.deduplicated }) },

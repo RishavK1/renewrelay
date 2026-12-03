@@ -25,18 +25,18 @@ export function renewalDate(value: string | null) {
 }
 export function RenewalStatusBadge({ state }: { state: RenewalStatus }) { return <span className="rr-queue__status" data-state={state}>{renewalStatusLabels[state]}</span>; }
 
-export function RenewalQueue({ rows, clientNames, operatorNames, status, onStatusChange, canWrite, nextCursor, onLoadMore, clientHref, filters, filtered = false, onClearFilters, canImport = false }: { rows: RenewalQueueRow[]; clientNames: Record<string, string>; operatorNames: Record<string, string>; status: RenewalStatus | "all"; onStatusChange: (status: RenewalStatus | "all") => void; canWrite: boolean; canImport?: boolean; nextCursor?: string | null; onLoadMore?: () => void; clientHref?: string; filters?: ReactNode; filtered?: boolean; onClearFilters?: () => void }) {
+export function RenewalQueue({ rows, clientNames, operatorNames, status, onStatusChange, canWrite, nextCursor, onLoadMore, clientHref, filters, filtered = false, onClearFilters, canImport = false, importHref = "/renewals/import", newHref = "/renewals/new", detailHref }: { rows: RenewalQueueRow[]; clientNames: Record<string, string>; operatorNames: Record<string, string>; status: RenewalStatus | "all"; onStatusChange: (status: RenewalStatus | "all") => void; canWrite: boolean; canImport?: boolean; importHref?: string; newHref?: string; detailHref?: (id: string) => string; nextCursor?: string | null; onLoadMore?: () => void; clientHref?: string; filters?: ReactNode; filtered?: boolean; onClearFilters?: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   return <>
-    <div className="rr-clients__heading"><div className="rr-dashboard__page-heading"><h1 ref={heading} tabIndex={-1}>Renewals</h1><p>Keep the next action clear, from client decision to provider follow-through.</p></div>{canWrite && <div className="rr-clients__heading-actions">{canImport && <Link className="rr-clients__outline-action" href="/renewals/import">Import CSV</Link>}<Link className="rr-dashboard__primary" href="/renewals/new"><Plus size={17} aria-hidden="true" />Add renewal</Link></div>}</div>
+    <div className="rr-clients__heading"><div className="rr-dashboard__page-heading"><h1 ref={heading} tabIndex={-1}>Renewals</h1><p>Keep the next action clear, from client decision to provider follow-through.</p></div>{canWrite && <div className="rr-clients__heading-actions">{canImport && <Link className="rr-clients__outline-action" href={importHref}>Import CSV</Link>}<Link className="rr-dashboard__primary" href={newHref}><Plus size={17} aria-hidden="true" />Add renewal</Link></div>}</div>
     {filters}
     {filters && clientHref && <Link className="rr-clients__back" href={clientHref}>Back to client</Link>}
     {!filters && <div className="rr-queue__toolbar"><label htmlFor="renewal-status-filter">Status</label><NativeSelect id="renewal-status-filter" value={status} onChange={event => onStatusChange(event.target.value as RenewalStatus | "all")}><option value="all">All statuses</option>{Object.entries(renewalStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect>{clientHref && <Link href={clientHref} className="rr-clients__back">Back to client</Link>}</div>}
     {!rows.length ? <section className="rr-dashboard__state rr-dashboard__state--compact"><h2>{filtered ? "No renewals match these filters" : status === "all" ? "No renewals to show" : "No renewals match this status"}</h2><p>{filtered ? "Adjust or clear the filters to review other records." : status === "all" ? "Add a service to begin tracking its dates and next steps." : "Choose another status to review the other renewal records."}</p>{(filtered || status !== "all") && <button type="button" className="rr-clients__text-action" onClick={() => onClearFilters ? onClearFilters() : onStatusChange("all")}>Clear filters</button>}</section> : <div className="rr-queue__panel">
       <div className="rr-queue__columns" aria-hidden="true"><span>Service / client</span><span>Status</span><span>Next action</span><span>Assigned to</span></div>
       <ul className="rr-queue__rows">{rows.map(row => <li key={row.id}>
-        <Link className="rr-queue__service" href={`/renewals/${row.id}`}><strong>{row.service}</strong><span>{clientNames[row.clientId] ?? "Client details not loaded"}</span><small>{row.provider}</small></Link>
+        <Link className="rr-queue__service" href={detailHref ? detailHref(row.id) : `/renewals/${row.id}`}><strong>{row.service}</strong><span>{clientNames[row.clientId] ?? "Client details not loaded"}</span><small>{row.provider}</small></Link>
         <div className="rr-queue__state"><RenewalStatusBadge state={row.state} />{row.blockedReason && <span className="rr-queue__flag">Blocked</span>}</div>
         <div className="rr-queue__date"><span className="rr-queue__mobile-label">Next action</span>{row.closedAt ? <span>Completed / closed</span> : row.state === "draft" ? <span>Not active</span> : <><time dateTime={row.nextActionOn}>{renewalDate(row.nextActionOn)}</time>{row.overdue && <small className="rr-queue__overdue">Overdue</small>}</>}</div>
         <div className="rr-queue__operator"><span className="rr-queue__mobile-label">Assigned to</span>{operatorNames[row.operatorId] ?? "Member details not loaded"}</div>
@@ -50,23 +50,41 @@ function Details({ values }: { values: Record<string, string> }) {
   return <dl className="rr-renewal-record__values">{Object.entries(values).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
-export function RenewalDetails({ record, clientName, operatorName, preview = false, canWrite = false, hasUnresolvedQuestions = false, hasActiveCycle }: { record: RenewalDetailRecord; clientName: string; operatorName: string; preview?: boolean; canWrite?: boolean; hasUnresolvedQuestions?: boolean; hasActiveCycle?: boolean }) {
+export function RenewalDetails({ record, clientName, operatorName, preview = false, canWrite = false, hasUnresolvedQuestions = false, hasActiveCycle, listHref = "/dashboard", recordHref, connected = false }: { record: RenewalDetailRecord; clientName: string; operatorName: string; preview?: boolean; canWrite?: boolean; hasUnresolvedQuestions?: boolean; hasActiveCycle?: boolean; listHref?: string; recordHref?: string; connected?: boolean }) {
   const { cycle, item } = record;
   const canRequest = canWrite && !hasUnresolvedQuestions && record.allowedActions.includes("issue");
   const canAssign = !item.archivedAt && (hasActiveCycle ?? !cycle.closedAt);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [cycle.id]);
   return <>
-    <Link href="/dashboard" className="rr-clients__back"><ArrowLeft size={16} aria-hidden="true" />All renewals</Link>
+    <Link href={listHref} className="rr-clients__back"><ArrowLeft size={16} aria-hidden="true" />All renewals</Link>
     <div className="rr-dashboard__page-heading rr-renewal-record__heading"><RenewalStatusBadge state={cycle.state} /><h1 ref={heading} tabIndex={-1}>{cycle.service}</h1><p>{clientName} <span aria-hidden="true">/</span> {cycle.provider}</p></div>
     {item.archivedAt && <p className="rr-clients__information" role="status">Archived item. This historical cycle remains available for review.</p>}
     {hasUnresolvedQuestions && <p className="rr-clients__information" role="status">Resolve the client’s questions in Client responses before requesting a new decision.</p>}
-    <nav className="rr-renewal-record__decision-links" aria-label="Renewal workflow">
+    {!connected && <nav className="rr-renewal-record__decision-links" aria-label="Renewal workflow">
       {canWrite && record.allowedActions.includes("activate") ? <Link className="rr-dashboard__primary" href={`/renewals/${cycle.id}/activate`}>Activate draft</Link> : cycle.state === "ready" || record.allowedActions.includes("billing") ? <Link className="rr-dashboard__primary" href={`/renewals/${cycle.id}/follow-through`}>Follow-through</Link> : canRequest ? <Link className="rr-dashboard__primary" href={`/renewals/${cycle.id}/request`}>Request client decision</Link> : null}
       <Link className="rr-clients__outline-action" href={`/renewals/${cycle.id}/responses`}>Client responses</Link>
       <Link className="rr-clients__outline-action" href={`/renewals/${cycle.id}/history`}>Activity history</Link>
-    </nav>
-    {canWrite && <details className="rr-organization__management"><summary>Manage record</summary><nav aria-label="Record management">
+    </nav>}
+    {connected && <><nav className="rr-renewal-record__decision-links" aria-label="Renewal workflow">
+      {canWrite && !item.archivedAt && cycle.state === "draft" && record.allowedActions.includes("activate") && <Link className="rr-dashboard__primary" href={`${recordHref}/activate`}>Activate draft</Link>}
+      {canWrite && record.allowedActions.includes("complete") && <Link className="rr-dashboard__primary" href={`${recordHref}/follow-through`}>Record provider outcome</Link>}
+      {canWrite && record.allowedActions.includes("blocker") && cycle.blockedReason && <Link className="rr-dashboard__primary" href={`${recordHref}/clear-blocker`}>Clear provider blocker</Link>}
+      {canWrite && record.allowedActions.includes("billing") && <Link className="rr-dashboard__primary" href={`${recordHref}/billing`}>Track agency invoicing</Link>}
+      {canWrite&&canRequest&&<Link className="rr-dashboard__primary" href={`${recordHref}/request`}>Request client decision</Link>}
+      <Link className="rr-clients__outline-action" href={`${recordHref}/responses`}>Client responses</Link>
+      <Link className="rr-clients__outline-action" href={`${recordHref}/history`}>Activity history</Link>
+    </nav>{canWrite && (canAssign || !item.archivedAt || record.allowedActions.some(action => ["revise", "record_offline", "ready", "blocker", "withdraw", "correct"].includes(action))) && <details className="rr-organization__management"><summary>Manage record</summary><nav aria-label="Record management">
+      {record.allowedActions.includes("revise") && <Link className="rr-clients__outline-action" href={`${recordHref}/edit`}>Edit details</Link>}
+      {record.allowedActions.includes("correct")&&<Link className="rr-clients__outline-action" href={`${recordHref}/correct`}>Append correction</Link>}
+      {canAssign && <Link className="rr-clients__outline-action" href={`${recordHref}/assignment`}>Assignment & recurrence</Link>}
+      {record.allowedActions.includes("record_offline") && <Link className="rr-clients__outline-action" href={`${recordHref}/record-offline`}>Record offline instruction</Link>}
+      {record.allowedActions.includes("ready") && <Link className="rr-clients__outline-action" href={`${recordHref}/ready`}>Waive client approval</Link>}
+      {record.allowedActions.includes("blocker") && <Link className="rr-clients__outline-action" href={`${recordHref}/blocker`}>Record provider blocker</Link>}
+      {record.allowedActions.includes("withdraw") && <Link className="rr-clients__outline-action" href={`${recordHref}/withdraw`}>Withdraw cycle</Link>}
+      {!item.archivedAt && <Link className="rr-clients__outline-action" href={`${recordHref}/archive`}>Archive item</Link>}
+    </nav></details>}<p className="rr-auth__hint">Client requests, provider operations and invoice creation are separate steps.</p></>}
+    {canWrite && !connected && <details className="rr-organization__management"><summary>Manage record</summary><nav aria-label="Record management">
       {record.allowedActions.includes("revise") && <Link className="rr-clients__outline-action" href={`/renewals/${cycle.id}/edit`}>Edit details</Link>}
       {canAssign && <Link className="rr-clients__outline-action" href={`/renewals/${cycle.id}/assignment`}>Assignment & recurrence</Link>}
       {record.allowedActions.includes("record_offline") && <Link className="rr-clients__outline-action" href={`/renewals/${cycle.id}/record-offline`}>Record offline instruction</Link>}

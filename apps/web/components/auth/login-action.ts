@@ -58,8 +58,8 @@ export const loginAction: AuthAction = async (command, abort) => {
     default: return { status: "error", code: "challenge_expired", message: "We couldn’t confirm your session. Log in again to continue." };
   }
 };
-export async function signOut(signal: AbortSignal): Promise<AuthResult> {
-  const response = await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin", cache: "no-store", signal, headers: { "Content-Type": "application/json" }, body: "{}" });
+export async function signOut(signal: AbortSignal, identity?: string): Promise<AuthResult> {
+  const response = await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin", cache: "no-store", signal, headers: { "Content-Type": "application/json", ...(identity ? {"X-RenewRelay-Identity": identity} : {}) }, body: "{}" });
   if (!response.ok) return loginFailure(response, "sign-out");
   return sessionState(await readSession(signal)) === "absent" ? { status: "success" }
     : { status: "error", message: "We couldn’t confirm sign-out. Try again." };

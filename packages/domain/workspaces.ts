@@ -249,3 +249,13 @@ export function consumeInvitation(db: PrismaClient, cmd: Command, token: string)
     });
   });
 }
+
+/** Read only the active assignee projection; team administration stays managers-only. */
+export function listOperators(db: PrismaClient, actor: Actor, workspaceId: string, page: Page) {
+  return withWorkspace(db, actor, workspaceId, allStaff, false, async ({ tx }) => {
+    const limit = page.limit ?? 25;
+    const rows = await tx.membership.findMany({ where: { workspaceId, removedAt: null, userId: page.after ? { gt: page.after } : undefined }, select: { userId: true, email: true }, orderBy: { userId: "asc" }, take: limit + 1 });
+    const items = rows.slice(0, limit).map(row => ({ userId: row.userId, label: row.email }));
+    return { items, nextCursor: rows.length > limit ? items.at(-1)?.userId ?? null : null };
+  });
+}

@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 
-export function AuthShell({ children, screen, preview, asideContent, previewMessage }: { children: ReactNode; screen: string; preview?: boolean; asideContent?: ReactNode; previewMessage?: string }) {
+export function AuthShell({ children, screen, preview, asideContent, previewMessage, mainId = "main-content" }: { children: ReactNode; screen: string; preview?: boolean; asideContent?: ReactNode; previewMessage?: string; mainId?: string }) {
   return (
     <div className="rr-auth" data-screen={screen}>
       <div className="rr-auth__column">
         <header className="rr-auth__header">
-          <a className="rr-auth__brand" href="/" aria-label="RenewRelay home">RenewRelay</a>
+          <a className="rr-auth__brand" href={preview ? "/" : "/home"} aria-label="RenewRelay home">RenewRelay</a>
           {preview && <span className="rr-auth__preview">UI preview</span>}
         </header>
-        <main id="main-content" className="rr-auth__main">
+        <main id={mainId} className="rr-auth__main">
           <div className="rr-auth__content">{children}</div>
         </main>
         <footer className="rr-auth__footnote">

@@ -72,6 +72,7 @@ export function ClientManagementPreview({ clientId }: { clientId?: string }) {
       if (parent.archivedAt) return { status: "error", code: "archived", message: "New contacts cannot be added to an archived client." };
       return { status: "success", record: { id: crypto.randomUUID(), clientId: parent.id, ...command.input, version: 1, archivedAt: null } };
     }
+    if (command.operation !== "contact.update") return { status: "error", code: "invalid_request", message: "Archive is available in the connected application." };
     const contact = store.contacts.find(row => row.id === command.contactId && row.clientId === parent.id);
     if (!contact) return { status: "error", code: "not_found", message: "This contact is no longer available." };
     if (contact.archivedAt) return { status: "error", code: "archived", message: "Archived contacts cannot be edited." };

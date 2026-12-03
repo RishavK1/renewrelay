@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
+import { marketingAppHref } from "../../lib/app-links";
 
 type PreviewActionProps = {
   children: ReactNode;
@@ -9,18 +10,8 @@ type PreviewActionProps = {
   href?: "/login" | "/signup";
 };
 
-/** Local UI previews only; deployed marketing remains inactive until wiring. */
+/** Shared marketing CTA; the legacy name preserves existing composition imports. */
 export function PreviewAction({ children, variant = "primary", compact = false, className, href = "/signup" }: PreviewActionProps) {
   const classes = cn("button", `button--${variant}`, compact && "button--compact", className);
-  if (process.env.NODE_ENV === "development") return <a href={href} title="Open authentication UI preview" className={classes}>{children}</a>;
-  return (
-    <button
-      type="button"
-      disabled
-      title="Coming soon"
-      className={classes}
-    >
-      {children}
-    </button>
-  );
+  return <a href={marketingAppHref(href, process.env.NEXT_PUBLIC_APP_ORIGIN)} className={classes}>{children}</a>;
 }

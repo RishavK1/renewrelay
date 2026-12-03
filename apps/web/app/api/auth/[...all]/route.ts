@@ -27,7 +27,9 @@ async function handle(request: Request) {
     if (request.method === "GET" ? !readPaths.has(path) && !resetLink : !writePaths.has(path)) {
       throw new DomainError(404, "not_found", "The requested resource was not found.");
     }
-    await limitRequest(request, "auth");
+    // Session reads back every protected-screen check; keep them out of the
+    // sensitive login/verification budget without relaxing those write limits.
+    await limitRequest(request, path === "/api/auth/get-session" ? "session" : "auth");
     let body: string | undefined;
     if (request.method === "POST") {
       if (request.headers.get("origin") !== runtime().origin) throw new DomainError(403, "invalid_origin", "Use the configured origin.");
@@ -43,6 +45,14 @@ async function handle(request: Request) {
         // is HMAC'd; unknown and verified addresses receive the same limit.
         await consumeRate(runtime().db, runtime().decisionSecret,
           `identity-verification/${String(input.email).toLowerCase()}`, 3, 600_000);
+      }
+      if (path === "/api/auth/request-password-reset" && z.email().safeParse(input.email).success) {
+        await consumeRate(runtime().db, runtime().decisionSecret,
+          `identity-reset/${String(input.email).toLowerCase()}`, 3, 600_000);
+      }
+      if ((path.includes("/two-factor/") && !verificationPaths.has(path)) || path === "/api/auth/sign-out") {
+        const expected=request.headers.get("X-RenewRelay-Identity");
+        if(expected){const bound=await runtime().auth.api.getSession({headers:request.headers,query:{disableCookieCache:true}});if(!bound||bound.user.id!==expected)throw new DomainError(401,"unauthenticated","Your account session changed.");}
       }
       if (path.includes("/two-factor/") && !verificationPaths.has(path)) {
         const session = await runtime().auth.api.getSession({ headers: request.headers, query: { disableCookieCache: true } });

@@ -15,6 +15,8 @@ export type ContactView = { id: string; clientId: string; name: string; email: s
 export type ClientRecordCommand =
   | { operation: "client.update"; clientId: string; input: z.infer<typeof updateClient> }
   | { operation: "contact.create"; clientId: string; input: z.infer<typeof createContact> }
+  | { operation: "client.archive"; clientId: string; input: { expectedVersion: number } }
+  | { operation: "contact.archive"; clientId: string; contactId: string; input: { expectedVersion: number } }
   | { operation: "contact.update"; clientId: string; contactId: string; input: z.infer<typeof updateContact> };
 export type ClientRecordResult = { status: "success"; record: ClientView | ContactView } | Extract<ClientCreateResult, { status: "error" }>;
 export type ClientRecordAction = (command: ClientRecordCommand, signal: AbortSignal) => Promise<ClientRecordResult>;

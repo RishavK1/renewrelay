@@ -30,3 +30,4 @@
 @media (min-width: 1024px) and (max-height: 400px) { .rr-workspace__summary { display: none; } }
 @media (max-width: 479px) { .rr-workspace__trial { padding: 16px; } .rr-workspace__detected { display: block; width: 100%; } .rr-auth[data-screen=workspace-setup] .rr-auth__main { padding-block: 32px; } .rr-workspace__result { padding-inline: 16px; } }
 @media (forced-colors: active) { .rr-native-select select:focus { outline: 2px solid Highlight; outline-offset: -2px; box-shadow: none; } }
+.rr-auth[data-screen=workspace-setup] .rr-auth__text-button { text-align: center; }

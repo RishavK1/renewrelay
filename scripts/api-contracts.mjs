@@ -56,7 +56,7 @@ for (const file of [...await files("apps/web/app/api"), ...await files("apps/web
       const relative = path.replace(/^\/api\/v1\/workspaces\/\{wid\}/, "");
       entry.roles = !path.startsWith("/api/v1/workspaces/{wid}") ? []
         : /^\/(billing|ownership|workspace-deletion|timezone|data-lifecycle|renewal-alerts)(\/|$)/.test(relative) || relative === "/exports/data" ? ["owner"]
-        : /^\/(members|invites|imports)(\/|$)/.test(relative) || relative === "/exports/renewals.csv" ? ["owner", "admin"] : ["owner", "admin", "member"];
+        : /^\/(members|invites|imports|team-context|settings-context)(\/|$)/.test(relative) || relative === "/exports/renewals.csv" ? ["owner", "admin"] : ["owner", "admin", "member"];
       entry.pathParameters = [...path.matchAll(/\{([^}]+)\}/g)].map(match => ({ name: match[1], type: match[1].startsWith("...") ? "allowlisted identity action" : match[1] === "user" ? "opaque user ID" : match[1] === "token" ? "request credential" : "UUID" }));
       const init = declaration.initializer;
       const handler = ts.isCallExpression(init) ? declarations.get(init.arguments.at(-1).getText(source)) : undefined;

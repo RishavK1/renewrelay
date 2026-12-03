@@ -11,7 +11,7 @@ async function GETHandler(request: Request, { params }: { params: Promise<{ toke
     if (!/^[\w-]{43}$/.test(token)) return new Response("Decision unavailable", { status: 404 });
     const session = await exchange(token);
     return new Response(null, { status: 303, headers: {
-      Location: `${runtime().origin}/d#${session.csrf}`,
+      Location: `${runtime().origin}/decision#${session.csrf}`,
       "Set-Cookie": decisionCookie(session.sessionToken),
       "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
     } });

@@ -32,16 +32,28 @@ function createRuntime() {
       useSecureCookies: !localHttp,
       ipAddress: { ipAddressHeaders: config.TRUSTED_CLIENT_IP_HEADER ? [config.TRUSTED_CLIENT_IP_HEADER] : [] },
     },
-    rateLimit: { enabled: true, storage: "database" },
+    // Session reads use our atomic fixed-window 600/minute IP budget in the
+    // allowlisted auth route. The library's idle-window counter otherwise keeps
+    // growing during active navigation. Login/MFA special limits stay enabled.
+    rateLimit: { enabled: true, storage: "database", customRules: { "/get-session": false } },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
       minPasswordLength: 12,
       password: { hash: hashPassword, verify: verifyPassword },
       revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 3600,
       onPasswordReset: async ({ user }) => { await recordIdentityEvent(authDb, user.id, "password.reset"); },
-      async sendResetPassword({ user, url }) {
-        await sendMail({ to: user.email, subject: "Reset your RenewRelay password", text: url });
+      async sendResetPassword({ user, token }) {
+        const link = new URL("/reset-password", url.origin);
+        link.hash = new URLSearchParams({ token }).toString();
+        try {
+          await sendMail({ to: user.email, subject: "Reset your RenewRelay password",
+            text: `Use this link to choose a new RenewRelay password. It expires in 1 hour and works once.\n\n${link.href}\n\nChanging your password signs out existing sessions. Your authenticator stays enabled. If you didn’t request this, you can ignore this email; your password has not changed.` });
+        } catch {
+          // Match the unknown-address response even when SMTP is unavailable.
+          console.error("RenewRelay password reset email delivery failed");
+        }
       },
     },
     emailVerification: {

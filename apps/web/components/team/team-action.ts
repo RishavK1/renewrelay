@@ -1,0 +1,27 @@
+import {z} from "zod";
+import {uuid,userId,createInvitation,transferOwnership,acceptInvitation} from "../../../../packages/contracts/api";
+import {removal} from "../../../../packages/contracts/renewals";
+import type {TeamAction,AcceptTeamAction} from "../../../../packages/ui/team/contracts";
+import {staffRead,staffMutation,staffFailure} from "../shared/staff-transport";
+import {workspaceView} from "../workspace/workspace-action";
+const iso=z.iso.datetime({offset:true}),role=z.enum(["owner","admin","member"]),version=z.number().int().min(1);
+export const memberView=z.object({userId,email:z.email(),role,joinedAt:iso});
+export const invitationView=z.object({id:uuid,email:z.email(),role:z.enum(["admin","member"]),expiresAt:iso,acceptedAt:iso.nullable(),revokedAt:iso.nullable()});
+const invitationPage=z.object({items:z.array(invitationView).max(25),nextCursor:uuid.nullable()});
+export const teamContext=z.object({workspace:workspaceView,access:z.object({actorId:userId,role,writable:z.boolean(),deleting:z.boolean(),recentAuth:z.boolean(),seatLimit:z.number().int().positive()})});
+export type TeamContext=z.infer<typeof teamContext>;
+export function teamReads(identity:string,wid:string){const base=`/api/v1/workspaces/${wid}`;return {
+ context:async(signal:AbortSignal)=>{if(!uuid.safeParse(wid).success)return staffFailure("not_found");const result=await staffRead(identity,base+'/team-context',teamContext,signal);return result.status==="success"&&(result.data.workspace.id!==wid||result.data.access.actorId!==identity||result.data.access.role!==result.data.workspace.role)?staffFailure("temporarily_unavailable"):result;},
+ members:async(signal:AbortSignal)=>{const result=await staffRead(identity,base+'/members',z.array(memberView),signal);if(result.status==="success"&&new Set(result.data.map(row=>row.userId)).size!==result.data.length)return staffFailure("temporarily_unavailable");return result;},
+ invitations:async(after:string|undefined,signal:AbortSignal)=>{if(after&&!uuid.safeParse(after).success)return staffFailure("invalid_request");const result=await staffRead(identity,base+'/invites?'+new URLSearchParams({limit:'25',...(after?{after}:{})}),invitationPage,signal);if(result.status==="success"&&(result.data.items.some((row,i)=>row.id<=(i?result.data.items[i-1]!.id:after??""))||result.data.nextCursor!==null&&result.data.nextCursor!==result.data.items.at(-1)?.id))return staffFailure("temporarily_unavailable");return result;},
+ invitation:async(id:string,signal:AbortSignal)=>{if(!uuid.safeParse(id).success)return staffFailure("invalid_request");const result=await staffRead(identity,base+'/invites/'+id,invitationView,signal);return result.status==="success"&&result.data.id!==id?staffFailure("temporarily_unavailable"):result;}
+ };}
+export function teamAction(identity:string,wid:string,target?:string):TeamAction{
+ const base=`/api/v1/workspaces/${wid}`;
+ const invite=staffMutation(identity,base+'/invites','POST',createInvitation,(value,input)=>{const r=z.object({data:invitationView}).safeParse(value);return r.success&&r.data.data.email===input.email&&r.data.data.role===input.role&&!r.data.data.acceptedAt&&!r.data.data.revokedAt?r.data.data:null;});
+ const revoke=staffMutation(identity,base+'/invites/'+target,'DELETE',z.strictObject({}),(value)=>{const r=z.object({data:z.object({id:uuid,revoked:z.literal(true)})}).safeParse(value);return r.success&&r.data.data.id===target?r.data.data:null;},()=>undefined);
+ const remove=staffMutation(identity,base+'/members/'+encodeURIComponent(target??''),'DELETE',removal.nullable(),value=>{const r=z.object({data:z.object({userId,removed:z.literal(true)})}).safeParse(value);return r.success&&r.data.data.userId===target?r.data.data:null;},input=>input??undefined);
+ const transfer=staffMutation(identity,base+'/ownership/transfer','POST',transferOwnership,(value,input)=>{const r=z.object({data:z.object({workspaceId:uuid,ownerId:userId,version})}).safeParse(value);return r.success&&r.data.data.workspaceId===wid&&r.data.data.ownerId===input.userId&&r.data.data.version===input.expectedVersion+1?r.data.data:null;});
+ return async(command,signal)=>{if(!uuid.safeParse(wid).success)return staffFailure("invalid_request");switch(command.operation){case 'invite':{const r=await invite(command.input,signal);return r.status==='success'?{status:'success',operation:'invite',invitation:r.data}:r;}case 'revoke':{if(!uuid.safeParse(target).success||command.inviteId!==target)return staffFailure("invalid_request");const r=await revoke({},signal);return r.status==='success'?{status:'success',operation:'revoke',...r.data}:r;}case 'remove':{if(!userId.safeParse(target).success||command.userId!==target)return staffFailure("invalid_request");const r=await remove(command.input,signal);return r.status==='success'?{status:'success',operation:'remove',...r.data}:r;}case 'transfer':{const r=await transfer(command.input,signal);return r.status==='success'?{status:'success',operation:'transfer',...r.data}:r;}}};
+}
+export function invitationAcceptAction(identity:string,token:string):AcceptTeamAction{const action=staffMutation(identity,'/api/v1/invites/accept','POST',acceptInvitation,value=>{const r=z.object({data:z.object({workspaceId:uuid,role})}).safeParse(value);return r.success?r.data.data:null;});return async signal=>{if(!acceptInvitation.safeParse({token}).success)return staffFailure('invite_unavailable');const r=await action({token},signal);return r.status==='success'?{status:'success',...r.data}:r;};}

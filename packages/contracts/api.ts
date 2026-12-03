@@ -30,3 +30,6 @@ export const page = z.strictObject({
   after: uuid.optional(),
   limit: z.string().regex(/^(100|[1-9][0-9]?)$/).transform(Number).optional(),
 });
+
+/** Active assignees; separate from manager-only team administration. */
+export const operatorPage = z.strictObject({ after: userId.optional(), limit: z.string().regex(/^(100|[1-9][0-9]?)$/).transform(Number).optional() });
