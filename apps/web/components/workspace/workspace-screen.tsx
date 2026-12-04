@@ -1,4 +1,7 @@
 "use client";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { DashboardLoading } from "../../../../packages/ui/dashboard/dashboard-loading";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthNotice } from "../../../../packages/ui/auth/auth-fields";
 import { WorkspaceDirectory, type WorkspaceDirectoryResult } from "../../../../packages/ui/workspace/workspace-directory";
@@ -6,6 +9,7 @@ import { workspaceAction } from "./workspace-action";
 
 type Identity = { id: string; };
 export function WorkspaceScreen({ identity, workspaceId }: { identity: Identity; workspaceId?: string }) {
+  const router = useRouter();
   const action = useMemo(() => workspaceAction(identity.id), [identity.id]);
   const [result, setResult] = useState<WorkspaceDirectoryResult | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -40,14 +44,14 @@ export function WorkspaceScreen({ identity, workspaceId }: { identity: Identity;
     const timer = window.setInterval(() => setRemaining(Math.max(0, Math.ceil((retryAt.current - Date.now()) / 1000))), 1000);
     return () => window.clearInterval(timer);
   }, [remaining]);
-  return <div className="rr-workspace-app">
-    <header className="rr-workspace-app__header"><a className="rr-dashboard__brand" href="/workspaces">RenewRelay</a><a className="rr-clients__outline-action" href="/account">Your account</a></header>
+  return <div className="rr-workspace-app rr-workspace-picker">
+    <header className="rr-workspace-app__header"><Link className="rr-dashboard__brand" href="/workspaces">RenewRelay</Link><Link className="rr-clients__outline-action" href="/account">Your account</Link></header>
     <main id="main-content" className="rr-workspace-app__main">
-      {!result ? <section className="rr-workspace-app__status"><h1>Checking your {workspaceId ? "workspace access" : "workspaces"}</h1><p role="status">Please wait while we confirm your account and memberships.</p></section>
+      {!result ? <DashboardLoading label={workspaceId ? "Loading workspace" : "Loading workspaces"} />
         : result.status === "error" ? <section className="rr-workspace-app__status"><h1>{workspaceId ? "Workspace access isn’t confirmed" : "Workspaces aren’t available yet"}</h1><AuthNotice error>{result.message}</AuthNotice>{result.code==="workspace_deleting"&&workspaceId&&<div className="rr-workspace-app__actions"><a className="rr-clients__outline-action" href={`/workspaces/${workspaceId}/settings/deletion`}>Workspace recovery settings</a></div>}<div className="rr-workspace-app__actions"><button className="rr-dashboard__primary" disabled={remaining > 0} onClick={() => setAttempt(value => value + 1)}>{remaining ? `Try again in ${remaining}s` : "Retry access check"}</button>{["unauthenticated", "email_unverified"].includes(result.code) && <a className="rr-clients__outline-action" href={result.code === "unauthenticated" ? "/login" : "/check-email"}>Restore account access</a>}{workspaceId && <a className="rr-clients__outline-action" href="/workspaces">All workspaces</a>}</div></section>
-        : result.operation === "list" ? <WorkspaceDirectory key={attempt} initialPage={result.page} currentId={null} action={action} createHref="/workspace-setup" accountHref="/account" onOpened={workspace => { setWaiting(true); window.location.assign(`/workspaces/${workspace.id}`); }} />
+        : result.operation === "list" ? <WorkspaceDirectory key={attempt} initialPage={result.page} currentId={null} action={action} createHref="/workspace-setup" accountHref={null} onOpened={workspace => { setWaiting(true); router.push(`/workspaces/${workspace.id}/renewals`); }} />
         : <section className="rr-workspaces"><div className="rr-dashboard__page-heading"><h1>{result.workspace.name}</h1><p>Your workspace access has been confirmed.</p></div><div className="rr-workspaces__context"><h2>Workspace selected</h2><dl><div><dt>Your role</dt><dd>{result.workspace.role[0]!.toUpperCase() + result.workspace.role.slice(1)}</dd></div><div><dt>Business timezone</dt><dd>{result.workspace.timezone}</dd></div></dl></div><AuthNotice>Clients, renewal workflows and client decisions are connected. Review delivery status separately from client instructions and provider outcomes.</AuthNotice><div className="rr-workspace-app__actions"><a className="rr-dashboard__primary" href={`/workspaces/${result.workspace.id}/renewals`}>View renewals</a><a className="rr-clients__outline-action" href={`/workspaces/${result.workspace.id}/clients`}>View clients</a><a className="rr-clients__outline-action" href={`/workspaces/${result.workspace.id}/deliveries`}>Delivery tracking</a>{result.workspace.role==="owner"&&<a className="rr-clients__outline-action" href={`/workspaces/${result.workspace.id}/alerts`}>Renewal alerts</a>}{result.workspace.role!=="member"&&<a className="rr-clients__outline-action" href={`/workspaces/${result.workspace.id}/team`}>Manage team</a>}{result.workspace.role!=="member"&&<a className="rr-clients__outline-action" href={`/workspaces/${result.workspace.id}/settings`}>Workspace settings</a>}<a className="rr-clients__outline-action" href="/workspaces">Choose another workspace</a><button className="rr-dashboard__primary" onClick={() => setAttempt(value => value + 1)}>Refresh access</button></div></section>}
-      {waiting && <p role="status">Opening workspace…</p>}
+      {waiting && <div className="rr-workspace-picker__opening"><DashboardLoading label="Opening workspace" /></div>}
     </main>
   </div>;
 }

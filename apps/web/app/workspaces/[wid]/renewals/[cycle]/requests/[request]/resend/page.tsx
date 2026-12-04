@@ -1,3 +1,4 @@
+import "../../../../../../../../../../packages/ui/tracking/tracking-workspace.css";
 import {notFound} from "next/navigation";
 import {uuid} from "../../../../../../../../../../packages/contracts/api";
 import {workspaceIdentity} from "../../../../../../../../server/workspace-identity";

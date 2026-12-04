@@ -1,6 +1,7 @@
 "use client";
 import { DashboardLoading } from "../../../../packages/ui/dashboard/dashboard-loading";
 import {useEffect,useMemo,useRef,useState} from "react";
+import Link from "next/link";
 import {AuthNotice} from "../../../../packages/ui/auth/auth-fields";
 import {TrackingScreen} from "../../../../packages/ui/tracking/tracking-screen";
 import type {TrackingData,TrackingRead,TrackingRelated,TrackingMode} from "../../../../packages/ui/tracking/contracts";
@@ -10,7 +11,7 @@ import {trackingActions} from "./tracking-action";
 export function TrackingApp({identity,workspaceId,mode}:{identity:{id:string;};workspaceId:string;mode:TrackingMode}){
  const base=`/workspaces/${workspaceId}`,list=`${base}/renewals`;
  const actions=useMemo(()=>({access:workspaceAction(identity.id),reads:trackingActions(identity.id,workspaceId)}),[identity.id,workspaceId]);
- const [workspace,setWorkspace]=useState<{name:string;role:string}|null>(null),[initial,setInitial]=useState<TrackingData|null>(null),[related,setRelated]=useState<TrackingRelated>({cycles:{},requests:{}}),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[failure,setFailure]=useState<DecisionFailure|null>(null),[remaining,setRemaining]=useState(0),[generation,setGeneration]=useState(0);
+ const [initial,setInitial]=useState<TrackingData|null>(null),[related,setRelated]=useState<TrackingRelated>({cycles:{},requests:{}}),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[failure,setFailure]=useState<DecisionFailure|null>(null),[remaining,setRemaining]=useState(0),[generation,setGeneration]=useState(0);
  const request=useRef<AbortController|null>(null),revision=useRef(0),retryAt=useRef(0),loadRef=useRef<()=>Promise<void>>(async()=>{}),status=useRef<HTMLHeadingElement>(null);
  const read:TrackingRead=async(query,abort)=>{
   request.current?.abort();const controller=new AbortController();request.current=controller;const signal=AbortSignal.any([abort,controller.signal]),current=++revision.current;setBusy(true);setFailure(null);
@@ -18,7 +19,6 @@ export function TrackingApp({identity,workspaceId,mode}:{identity:{id:string;};w
   const result=access.status==="error"?access:mode==="alerts"?await actions.reads.alerts(query.after,signal):await actions.reads.deliveries(query.after,signal);
   if(signal.aborted||current!==revision.current)return {status:"error",code:"session_unconfirmed",message:"Request was interrupted. Refresh the records."};
   if(result.status==="error"){setVisible(false);setFailure(result);setBusy(false);if(result.retryAfterSeconds){retryAt.current=Date.now()+result.retryAfterSeconds*1000;setRemaining(result.retryAfterSeconds);}return result;}
-  if(access.status==="success"&&access.operation==="open")setWorkspace(access.workspace);
   const links:TrackingRelated={cycles:{},requests:{}};
   if(mode==="alerts"){for(const row of result.data.items)if("renewal" in row&&row.renewal)links.cycles[row.entityId]=row.renewal;}
   if(mode==="deliveries")for(const row of result.data.items)if("cycleId" in row)links.requests[row.requestId]={cycleId:row.cycleId,service:row.service,clientName:row.clientName};
@@ -29,8 +29,8 @@ export function TrackingApp({identity,workspaceId,mode}:{identity:{id:string;};w
  useEffect(()=>{void loadRef.current();const hide=()=>{request.current?.abort();++revision.current;setVisible(false);};const resume=()=>{hide();if(document.visibilityState==="visible")void loadRef.current();};const restore=(e:PageTransitionEvent)=>{if(e.persisted)void loadRef.current();};document.addEventListener("visibilitychange",resume);window.addEventListener("pagehide",hide);window.addEventListener("pageshow",restore);return()=>{hide();document.removeEventListener("visibilitychange",resume);window.removeEventListener("pagehide",hide);window.removeEventListener("pageshow",restore);};},[actions,mode]);
  useEffect(()=>{if(failure)status.current?.focus();},[failure]);useEffect(()=>{if(!remaining)return;const timer=window.setInterval(()=>setRemaining(Math.max(0,Math.ceil((retryAt.current-Date.now())/1000))),1000);return()=>window.clearInterval(timer);},[remaining]);
  const recovery=failure?.code==="unauthenticated"?"/login":failure?.code==="email_unverified"?"/check-email":null;
- const work=<section className="rr-tracking__work"><h2>Current renewal work</h2><p>These queues use current renewal filters. Delivery failures include recorded problems on an active request; a later send may have succeeded. Recorded alert events may already be resolved.</p></section>;
- return <div className="rr-workspace-app"><section className="rr-workspace-app__main">
+ const work=<details className="rr-tracking__work"><summary>Find current renewal work</summary><p>Delivery failures include recorded problems on an active request; a later send may have succeeded. Recorded alert events may already be resolved.</p><nav aria-label="Current renewal work"><Link className="rr-clients__outline-action" href={`${list}?bucket=overdue`}>Overdue renewals</Link><Link className="rr-clients__outline-action" href={`${list}?bucket=blocked`}>Provider blockers</Link><Link className="rr-clients__outline-action" href={`${list}?bucket=delivery_failed`}>Delivery needs attention</Link></nav></details>;
+ return <div className="rr-workspace-app rr-tracking-workspace"><section className="rr-workspace-app__main">
  {busy && <DashboardLoading label="Loading activity" initial={!visible} />}{failure&&<section className="rr-workspace-app__status"><h1 ref={status} tabIndex={-1}>{mode==="alerts"&&failure.code==="forbidden"?"Recorded alerts are owner-only":"Activity couldn’t be loaded"}</h1><AuthNotice error>{mode==="alerts"&&failure.code==="forbidden"?"The workspace owner can review recorded alert events. Current renewal work and delivery tracking use their own access rules.":failure.message}</AuthNotice><div className="rr-workspace-app__actions"><button type="button" className="rr-dashboard__primary" disabled={busy||remaining>0} onClick={()=>void load()}>{remaining?`Try again in ${remaining}s`:"Retry loading"}</button><a className="rr-clients__outline-action" href={list}>Current renewal work</a>{recovery&&<a className="rr-clients__outline-action" href={recovery}>Restore account access</a>}</div></section>}
- <div inert={busy} hidden={!visible}>{workspace&&<p className="rr-client-app__context">{workspace.name}</p>}{initial&&<TrackingScreen key={generation} initial={initial} related={related} read={read} renewalsHref={list} deliveriesHref={`${base}/deliveries`} detailHref={id=>`${list}/${id}`} requestHref={(id,requestId)=>`${list}/${id}/requests/${requestId}/resend`} currentWork={work}/>}</div></section></div>;
+ <div inert={busy} hidden={!visible}>{initial&&<TrackingScreen key={generation} initial={initial} related={related} read={read} renewalsHref={list} deliveriesHref={`${base}/deliveries`} detailHref={id=>`${list}/${id}`} requestHref={(id,requestId)=>`${list}/${id}/requests/${requestId}/resend`} currentWork={work} workspaceRecoveryHref={`${base}/settings/deletion`}/>}</div></section></div>;
 }

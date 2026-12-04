@@ -55,11 +55,14 @@ test("member directory is not rendered to regular members", () => {
 });
 
 test("read-only directory keeps safety links and hides invitation and transfer actions", () => {
-  const html = render(ui.TeamDirectory, { workspace, access: { ...access, writable: false }, members, invitations: [invite] });
-  assert.ok(html.includes("/team/members/member/remove"));
-  assert.ok(html.includes(`/team/invitations/${invite.id}/revoke`));
-  assert.ok(!html.includes('href="/team/invite"'));
-  assert.ok(!html.includes('href="/team/transfer-ownership"'));
+  const base = `/workspaces/${workspace.id}/team`;
+  const html = render(ui.TeamDirectory, { workspace, access: { ...access, writable: false }, members, invitations: [invite], teamHref: base });
+  assert.ok(html.includes(`href="${base}/members/member/remove"`));
+  assert.ok(html.includes(`href="${base}/invitations/${invite.id}/revoke"`));
+  assert.ok(!html.includes(`href="${base}/invite"`));
+  assert.ok(!html.includes(`href="${base}/transfer-ownership"`));
+  assert.ok(!html.includes('href="/team/'));
+  assert.ok(html.includes('This workspace is read-only'));
 });
 
 test("transfer form requires recent auth; owner/self removal cannot be reviewed", () => {

@@ -1,0 +1,63 @@
+/* Shared operational scale for the real staff Team routes. */
+.rr-team-workspace .rr-team { max-width:none; }
+.rr-team-workspace .rr-clients__heading { gap:16px; margin-bottom:16px; }
+.rr-team-workspace .rr-dashboard__page-heading h1 { font-size:25px; line-height:1.3; }
+.rr-team-workspace .rr-dashboard__page-heading p { font-size:13px; line-height:1.6; margin-top:6px; }
+.rr-team-workspace .rr-team__heading-actions { flex-shrink:0; }
+.rr-team-workspace :is(.rr-clients__outline-action,.rr-clients__text-action) { min-height:var(--rr-control-height,36px); padding:7px 12px; border-radius:7px; font-size:13px; line-height:20px; }
+.rr-team-workspace .rr-team__permissions { border-radius:7px; margin-bottom:18px; }
+.rr-team-workspace .rr-team__permissions>summary { padding:9px 12px; min-height:36px; font-size:12px; line-height:18px; }
+.rr-team-workspace .rr-team__permissions>p { padding:0 12px 12px; }
+.rr-team-workspace .rr-team__section { border-radius:9px; margin-bottom:18px; }
+.rr-team-workspace .rr-team__section-heading { padding:14px 16px; }
+.rr-team-workspace .rr-team h2 { font-size:15px; line-height:22px; }
+.rr-team-workspace .rr-team__section-heading p { font-size:12px; line-height:1.6; margin-top:4px; }
+.rr-team-workspace .rr-team__list>li { min-height:64px; padding:10px 16px; gap:12px; grid-template-columns:minmax(0,1fr) 88px 116px; }
+.rr-team-workspace .rr-team__identity { gap:10px; }
+.rr-team-workspace .rr-team__monogram { width:30px; height:30px; border-radius:7px; font-size:12px; }
+.rr-team-workspace :is(.rr-team__identity,.rr-team__invite-identity) strong { font-size:13px; line-height:1.6; }
+.rr-team-workspace :is(.rr-team__identity div>span,.rr-team__invite-identity>span) { margin-top:2px; font-size:12px; line-height:1.6; }
+.rr-team-workspace .rr-team__badge { min-height:24px; padding:3px 8px; font-size:11px; }
+.rr-team-workspace .rr-team__protected { font-size:12px; line-height:1.6; }
+.rr-team-workspace .rr-team__empty { padding:20px 16px; }
+.rr-team-workspace .rr-team__empty h3 { font-size:14px; margin-bottom:6px; }
+.rr-team-workspace .rr-team__empty p { font-size:13px; line-height:1.65; }
+.rr-team-workspace .rr-team__pagination { padding:10px 16px; }
+.rr-team-workspace .rr-team__ownership { padding:16px 0 0; gap:12px 20px; }
+.rr-team-workspace .rr-team__ownership p { margin-top:4px; font-size:13px; line-height:1.65; }
+.rr-team-workspace .rr-team-form { max-width:860px; }
+.rr-team-workspace .rr-clients__back { min-height:36px; margin:0 0 12px; }
+.rr-team-workspace .rr-team-form .rr-dashboard__page-heading { margin-bottom:20px; }
+.rr-team-workspace .rr-team-form :is(.rr-follow__context,.rr-follow__panel,.rr-follow__success) { padding:18px 20px; border-radius:9px; margin:0 0 18px; }
+.rr-team-workspace .rr-team-form h2 { font-size:16px; margin-bottom:12px; }
+.rr-team-workspace .rr-team-form :is(.rr-follow__context,.rr-follow__success)>p { font-size:13px; line-height:1.65; }
+.rr-team-workspace .rr-team-form :is(.rr-follow__form,.rr-team-form__fields) { gap:18px; }
+.rr-team-workspace .rr-auth__label-row { margin-bottom:5px; }
+.rr-team-workspace .rr-auth__label-row label { font-size:12px; line-height:18px; }
+.rr-team-workspace .rr-team-form :is(input,.rr-native-select__trigger) { min-height:36px; padding:7px 10px; border-radius:7px; font-size:14px; line-height:20px; }
+.rr-team-workspace :is(.rr-follow__hint,.rr-auth__hint) { font-size:12px; line-height:1.65; }
+.rr-team-workspace .rr-team-form__fields>.rr-follow__hint { margin:0; }
+.rr-team-workspace .rr-follow__review-list>div { padding:9px 0; gap:12px; }
+.rr-team-workspace .rr-follow__review-list :is(dt,dd) { font-size:13px; line-height:1.6; }
+.rr-team-workspace .rr-follow__actions { gap:8px; margin-top:18px; }
+.rr-team-workspace .rr-team-form .rr-auth__notice { margin-block:16px; font-size:13px; }
+.rr-team-workspace .rr-follow__errors { padding:12px 14px; border-radius:7px; font-size:13px; line-height:1.65; }
+.rr-team-workspace .rr-follow__success .rr-auth__success-mark { width:40px; height:40px; margin-bottom:16px; border-radius:9px; }
+@media(max-width:650px) {
+ .rr-team-workspace .rr-clients__heading { flex-direction:column; align-items:stretch; gap:12px; }
+ .rr-team-workspace .rr-team__heading-actions { flex-wrap:wrap; }
+ .rr-team-workspace .rr-team__list>li { grid-template-columns:minmax(0,1fr) auto; padding:12px 14px; gap:8px 12px; }
+ .rr-team-workspace .rr-team__identity,.rr-team-workspace .rr-team__invite-identity { grid-column:1/-1; }
+ .rr-team-workspace .rr-team__row-action { min-height:36px; }
+ .rr-team-workspace .rr-team__ownership .rr-clients__outline-action { width:auto; }
+ .rr-team-workspace .rr-team-form :is(.rr-follow__context,.rr-follow__panel,.rr-follow__success) { padding:16px; }
+ .rr-team-workspace .rr-team-form :is(input,.rr-native-select__trigger) { min-height:44px; font-size:16px; }
+}
+@media(max-width:600px) {
+ .rr-team-workspace .rr-dashboard__page-heading h1 { font-size:23px; }
+ .rr-team-workspace .rr-follow__review-list>div { grid-template-columns:minmax(0,1fr); gap:4px; }
+}
+@media(pointer:coarse) {
+ .rr-team-workspace .rr-team__permissions>summary,.rr-team-workspace .rr-clients__back { min-height:44px; }
+ .rr-team-workspace .rr-team__row-action { min-height:44px; }
+}

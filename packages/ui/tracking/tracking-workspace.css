@@ -1,0 +1,69 @@
+/* Compact operational activity screens; scoped away from marketing previews. */
+.rr-tracking-workspace .rr-tracking { max-width:none; }
+.rr-tracking-workspace .rr-tracking__heading { gap:12px 20px; align-items:center; margin-bottom:16px; }
+.rr-tracking-workspace .rr-tracking__heading>.rr-dashboard__page-heading { margin:0; }
+.rr-tracking-workspace .rr-dashboard__page-heading h1 { font-size:25px; line-height:1.3; }
+.rr-tracking-workspace .rr-dashboard__page-heading p { font-size:13px; line-height:1.6; margin-top:6px; }
+.rr-tracking-workspace .rr-tracking__toolbar { margin:0; gap:8px; }
+.rr-tracking-workspace :is(.rr-clients__outline-action,.rr-clients__text-action) { min-height:var(--rr-control-height,36px); padding:7px 12px; border-radius:7px; font-size:13px; line-height:20px; }
+.rr-tracking-workspace :is(.rr-tracking__scope,.rr-tracking__work) { margin:0 0 12px; padding:0; border:1px solid #d8dfe5; border-radius:7px; background:#fafbfc; }
+.rr-tracking-workspace :is(.rr-tracking__scope,.rr-tracking__work)>summary { padding:9px 12px; min-height:36px; font-size:12px; line-height:18px; }
+.rr-tracking-workspace :is(.rr-tracking__scope,.rr-tracking__work)>p { margin:0; padding:0 12px 12px; font-size:13px; line-height:1.65; max-width:90ch; color:#526171; }
+.rr-tracking-workspace .rr-tracking__work nav { padding:0 12px 12px; gap:8px; }
+.rr-tracking-workspace .rr-tracking__list-heading { padding-top:8px; gap:8px 16px; }
+.rr-tracking-workspace .rr-tracking__list-heading h2 { font-size:15px; line-height:22px; }
+.rr-tracking-workspace .rr-tracking__list-heading p { font-size:12px; line-height:1.6; }
+.rr-tracking-workspace .rr-tracking__order { margin:6px 0 14px; font-size:12px; line-height:1.6; }
+.rr-tracking-workspace .rr-tracking__list { gap:0; border:1px solid #d8dfe5; border-radius:9px; overflow:hidden; }
+.rr-tracking-workspace .rr-tracking__list>li { border:0; border-bottom:1px solid #e8edf1; border-radius:0; padding:16px 18px; }
+.rr-tracking-workspace .rr-tracking__list>li:last-child { border-bottom:0; }
+.rr-tracking-workspace .rr-tracking__row-title { gap:8px 16px; align-items:center; }
+.rr-tracking-workspace .rr-tracking__row-title h3 { font-size:14px; line-height:21px; }
+.rr-tracking-workspace .rr-tracking__badge { padding:3px 8px; font-size:11px; line-height:17px; border-radius:20px; }
+.rr-tracking-workspace .rr-tracking__meaning { margin:8px 0 12px; font-size:13px; line-height:1.65; max-width:90ch; }
+.rr-tracking-workspace .rr-tracking__time { margin:6px 0 10px; font-size:12px; line-height:1.6; }
+.rr-tracking-workspace .rr-tracking__metadata { grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; margin:0 0 12px; max-width:640px; }
+.rr-tracking-workspace .rr-tracking dl dt { font-size:12px; line-height:1.6; }
+.rr-tracking-workspace .rr-tracking dl dd { font-size:13px; line-height:1.6; margin-top:3px; }
+.rr-tracking-workspace .rr-tracking__related { flex-direction:row; align-items:center; gap:8px 16px; }
+.rr-tracking-workspace .rr-tracking__record { flex:1 1 240px; }
+.rr-tracking-workspace .rr-tracking__record strong { font-size:13px; line-height:1.6; }
+.rr-tracking-workspace .rr-tracking__record span { font-size:12px; line-height:1.6; }
+.rr-tracking-workspace .rr-tracking__row-actions { gap:4px 8px; }
+.rr-tracking-workspace .rr-tracking__related a { margin:0; align-self:auto; }
+.rr-tracking-workspace .rr-tracking__details { margin-top:12px; }
+.rr-tracking-workspace .rr-tracking__details summary { min-height:36px; padding:8px 0; font-size:12px; line-height:20px; }
+.rr-tracking-workspace .rr-tracking__details dl>div { padding:8px 0; gap:8px 16px; }
+.rr-tracking-workspace .rr-tracking__details dl dd { margin:0; }
+.rr-tracking-workspace :is(.rr-tracking__details p,.rr-tracking__muted,.rr-tracking__feedback) { font-size:12px; line-height:1.65; margin-top:10px; }
+.rr-tracking-workspace .rr-tracking__empty { padding:20px; border-radius:9px; }
+.rr-tracking-workspace .rr-tracking__empty h3 { font-size:15px; }
+.rr-tracking-workspace .rr-tracking__empty p { margin:8px 0 0; font-size:13px; line-height:1.65; }
+.rr-tracking-workspace .rr-tracking__empty button { margin-top:16px; }
+.rr-tracking-workspace .rr-tracking__pagination { margin-top:16px; gap:8px; }
+.rr-tracking-workspace .rr-tracking>.rr-auth__notice { margin:16px 0; font-size:13px; }
+.rr-resend-workspace .rr-resend .rr-follow__context { margin-top:0; }
+.rr-resend-workspace .rr-resend .rr-follow__success .rr-auth__success-mark { width:40px; height:40px; margin-bottom:16px; border-radius:9px; }
+@media(min-width:960px) {
+  .rr-resend-workspace .rr-resend { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 20px; align-items:start; max-width:1040px; }
+  .rr-resend-workspace .rr-resend>:is(.rr-clients__back,.rr-dashboard__page-heading,.rr-auth__notice,.rr-follow__actions,.rr-follow__success,.rr-renewal-edit__status) { grid-column:1/-1; }
+  .rr-resend-workspace .rr-resend>.rr-follow__actions { margin-top:0; }
+}
+@media(max-width:600px) {
+  .rr-tracking-workspace .rr-dashboard__page-heading h1 { font-size:23px; }
+  .rr-tracking-workspace .rr-tracking__heading { align-items:stretch; }
+  .rr-tracking-workspace .rr-tracking__heading>.rr-dashboard__page-heading { flex-basis:100%; }
+  .rr-tracking-workspace .rr-tracking__toolbar { flex-direction:row; align-items:center; }
+  .rr-tracking-workspace .rr-tracking__list>li { padding:14px; }
+  .rr-tracking-workspace .rr-tracking__row-title { flex-direction:row; align-items:flex-start; }
+  .rr-tracking-workspace .rr-tracking__row-title h3 { min-width:0; overflow-wrap:anywhere; }
+  .rr-tracking-workspace .rr-tracking__list-heading { flex-direction:row; flex-wrap:wrap; }
+  .rr-tracking-workspace .rr-tracking__metadata { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .rr-tracking-workspace .rr-tracking__details dl>div { grid-template-columns:minmax(0,1fr); gap:4px; }
+  .rr-tracking-workspace .rr-tracking__row-actions { width:100%; margin-left:0; }
+  .rr-tracking-workspace .rr-tracking__work nav { flex-direction:row; }
+}
+@media(pointer:coarse) {
+  .rr-tracking-workspace :is(.rr-tracking__scope,.rr-tracking__work)>summary,
+  .rr-tracking-workspace .rr-tracking__details summary { min-height:44px; }
+}
