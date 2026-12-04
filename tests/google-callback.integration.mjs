@@ -46,3 +46,15 @@ for(const path of ['/api/v1/account/context','/api/v1/workspaces','/account','/w
     assert.match(response.headers.get('cache-control'),/no-store/);
   });
 }
+
+
+test('Google initiation on the canonical origin issues only a scoped provider URL and PKCE verifier', async()=>{
+ const response=await fetch(origin+'/api/auth/sign-in/google',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{}'});
+ assert.equal(response.status,200);
+ const body=await response.json(),url=new URL(body.url);
+ assert.equal(url.origin,'https://smjcxekrqqxfebhyypui.supabase.co');
+ assert.equal(url.pathname,'/auth/v1/authorize');
+ assert.equal(url.searchParams.get('redirect_to'),origin+'/auth/callback');
+ assert.equal(url.searchParams.get('code_challenge_method'),'s256');
+ assert.ok(response.headers.getSetCookie().some(value=>value.startsWith(cookie+'-code-verifier=')));
+});

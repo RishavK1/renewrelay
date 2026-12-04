@@ -50,3 +50,48 @@
 @media (max-width: 479px) { .rr-queue__rows > li { padding: 20px 16px; gap: 18px 14px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } .rr-queue__status { font-size: 10px; padding-inline: 7px; } .rr-renewal-record__values { padding-inline: 18px; } .rr-renewal-record__values > div { grid-template-columns: minmax(0, 1fr); gap: 4px; } .rr-queue__toolbar .rr-native-select { flex: 1; } }
 
 .rr-renewal-record__decision-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:28px}
+
+/* Renewals work queue: compact heading, toolbar and readable data rows. */
+.rr-renewals-page .rr-clients__heading { margin-bottom:20px; align-items:center; gap:16px; }
+.rr-renewals-page .rr-dashboard__page-heading { margin:0; }
+.rr-renewals-page .rr-dashboard__page-heading h1 { margin-bottom:5px; }
+.rr-renewals-page .rr-dashboard__page-heading p { font-size:13px; line-height:1.6; max-width:62ch; }
+.rr-renewals-page .rr-clients__heading-actions { gap:8px; }
+.rr-renewals-page__refresh { min-height:36px; padding:7px 10px; margin:0; font-size:13px; }
+.rr-queue-filters { margin-bottom:18px; }
+.rr-queue-filters__queues { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:12px; }
+.rr-queue-filters__queues button { border:1px solid transparent; background:transparent; color:#526171; border-radius:7px; min-height:36px; padding:7px 11px; font:inherit; font-size:13px; line-height:20px; }
+.rr-queue-filters__queues button:hover { background:#f4f6f8; }
+.rr-queue-filters__queues button[aria-pressed=true] { color:#071a31; background:#edf4fb; border-color:#d6e5f2; font-weight:650; }
+.rr-queue-filters .rr-organization__filters { margin:0; border-radius:9px; }
+.rr-queue-filters .rr-organization__filters>summary { display:flex; align-items:center; gap:8px; padding:8px 12px; min-height:36px; font-size:13px; list-style:none; }
+.rr-queue-filters summary::-webkit-details-marker { display:none; }
+.rr-queue-filters summary::after { content:"+"; margin-left:auto; font-size:17px; font-weight:400; }
+.rr-queue-filters details[open]>summary::after { content:"−"; }
+.rr-queue-filters details[open]>summary { border-bottom:1px solid #e8edf1; }
+.rr-queue-filters__count { padding:1px 6px; background:#edf4fb; border-radius:4px; font-size:11px; color:#365878; }
+.rr-queue-filters .rr-organization__filter-form { padding:14px; }
+.rr-queue-filters .rr-organization__filter-grid { gap:12px 16px; }
+.rr-queue-filters .rr-organization__filter-grid .rr-auth__field>label { margin-bottom:5px; font-size:12px; font-weight:600; }
+.rr-queue-filters .rr-organization__filter-grid :is(input,.rr-native-select__trigger) { min-height:36px; padding:7px 10px; border-radius:7px; font-size:13px; line-height:20px; }
+.rr-queue-filters .rr-auth__hint { margin:12px 0 0; font-size:12px; line-height:1.6; }
+.rr-queue-filters .rr-follow__actions { margin-top:14px; gap:8px; }
+.rr-queue-filters .rr-auth__notice { margin:12px 0; }
+.rr-renewals-page .rr-queue__panel { border-radius:9px; }
+.rr-renewals-page .rr-queue__columns,.rr-renewals-page .rr-queue__rows>li { padding:10px 16px; gap:14px; }
+.rr-renewals-page .rr-queue__service { gap:1px; }
+.rr-renewals-page .rr-queue__service strong { font-size:14px; }
+.rr-renewals-page .rr-queue__status { padding:2px 7px; }
+@media(min-width:960px) { .rr-renewals-page .rr-queue__columns,.rr-renewals-page .rr-queue__rows>li { display:grid; grid-template-columns:minmax(0,2fr) minmax(125px,1fr) minmax(115px,1fr) minmax(110px,1fr); } .rr-renewals-page .rr-queue__state { align-items:flex-start; } .rr-renewals-page .rr-queue__mobile-label { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); } }
+@media(max-width:679px) { .rr-renewals-page .rr-clients__heading { align-items:stretch; flex-direction:column; gap:12px; } .rr-renewals-page .rr-clients__heading-actions { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:flex-start; } .rr-renewals-page .rr-clients__heading-actions>* { width:auto; } .rr-queue-filters .rr-organization__filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .rr-queue-filters .rr-organization__filter-grid :is(input,.rr-native-select__trigger) { font-size:16px; min-height:40px; } .rr-queue-filters .rr-follow__actions { flex-direction:row; } }
+@media(max-width:379px) { .rr-queue-filters .rr-organization__filter-grid { grid-template-columns:minmax(0,1fr); } }
+@media(pointer:coarse) { .rr-queue-filters .rr-organization__filters>summary,.rr-queue-filters__queues button,.rr-renewals-page__refresh { min-height:44px; } }
+
+.rr-queue-filters .rr-auth__label-row { margin-bottom:5px; min-height:0; }
+.rr-queue-filters .rr-auth__label-row label { font-size:12px; font-weight:600; line-height:18px; }
+.rr-queue-filters .rr-organization__filter-grid .rr-auth__field>label { line-height:18px; }
+.rr-queue-filters__queues .rr-queue-filters__clear { margin-left:auto; color:#365878; text-decoration:underline; text-underline-offset:3px; }
+@media(min-width:1200px) { .rr-queue-filters .rr-organization__filter-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media(min-width:960px) { .rr-renewals-page .rr-queue__operator { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }
+
+@media(max-width:959px) { .rr-renewals-page .rr-queue__rows>li { align-items:start; } }

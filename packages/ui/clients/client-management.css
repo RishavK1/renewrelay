@@ -65,3 +65,9 @@
 @media (max-width: 479px) { .rr-client-app__heading-actions, .rr-client-app__heading-actions > button { width: 100%; } .rr-clients__contacts > li { flex-wrap: wrap; } .rr-client-app__contact-actions { flex-basis: 100%; } }
 
 .rr-client-dialog input[aria-invalid=true]:focus { box-shadow: inset 0 0 0 1px #a32d38; }
+
+/* Shared related-record links also serve the existing UI preview. */
+.rr-clients__related { padding: 24px; }
+.rr-clients__related p { margin: 0 0 12px; font-size: 13px; line-height: 1.65; color: #526171; }
+.rr-clients__related-link { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; font-weight: 600; color: #365878; }
+.rr-clients__related-link:hover { text-decoration: underline; text-underline-offset: 4px; }

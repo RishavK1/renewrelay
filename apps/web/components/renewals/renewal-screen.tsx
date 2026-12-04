@@ -1,4 +1,5 @@
 "use client";
+import { DashboardLoading } from "../../../../packages/ui/dashboard/dashboard-loading";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthNotice } from "../../../../packages/ui/auth/auth-fields";
 import { RenewalQueue, RenewalDetails } from "../../../../packages/ui/renewals/renewal-views";
@@ -23,16 +24,18 @@ export function RenewalScreen({ identity, workspaceId, mode, cycleId, initialCli
   const [filters, setFilters] = useState<RenewalFilters>({ limit: 25, ...(mode==="list"&&initialBucket?{bucket:initialBucket}:{}), ...(mode === "list" && initialClientId ? { clientId: initialClientId } : {}) }), [busy, setBusy] = useState(false), [visible, setVisible] = useState(false), [failure, setFailure] = useState<DecisionFailure | null>(null), [readOnly, setReadOnly] = useState(false), [remaining, setRemaining] = useState(0);
   const request = useRef<AbortController | null>(null), revision = useRef(0), retryAt = useRef(0), loadRef = useRef<() => Promise<void>>(async () => {});
   // Keep existing forms mounted, but hidden, while verifying access on resume.
-  async function load(after?: string, applied = filters) {
+  async function load(after?: string, applied = filters, refreshChoices = false) {
     request.current?.abort(); const controller = new AbortController(); request.current = controller; const current = ++revision.current;
-    setVisible(false); setBusy(true); setFailure(null);
-    const access = await actions.workspace({ operation: "open", workspaceId }, controller.signal);
+     setBusy(true); setFailure(null);
+    const [access, result] = await Promise.all([
+      actions.workspace({ operation: "open", workspaceId }, controller.signal),
+      mode === "list" ? actions.reads.list({ ...applied, ...(after ? { after } : {}) }, controller.signal) : mode === "detail" || mode === "edit" || mode === "activate" ? actions.reads.detail(cycleId ?? "", controller.signal) : Promise.resolve(null),
+    ]);
     if (controller.signal.aborted || current !== revision.current) return;
     if (access.status === "error") { finishFailure(access); return; }
-    const result = mode === "list" ? await actions.reads.list({ ...applied, ...(after ? { after } : {}) }, controller.signal) : mode === "detail" || mode === "edit" || mode === "activate" ? await actions.reads.detail(cycleId ?? "", controller.signal) : null;
     if (controller.signal.aborted || current !== revision.current) return;
     if (result?.status === "error") { finishFailure(result); return; }
-    if ((mode === "list" || mode === "new") && !after) {
+    if ((mode === "new" || mode === "list" && (!clients || !operators || refreshChoices)) && !after) {
       const [clientResult, operatorResult] = await Promise.all([actions.clients(undefined, controller.signal), actions.reads.operators(undefined, controller.signal)]);
       if (controller.signal.aborted || current !== revision.current) return;
       if (clientResult.status === "error") { finishFailure(clientResult); return; }
@@ -55,7 +58,7 @@ export function RenewalScreen({ identity, workspaceId, mode, cycleId, initialCli
     if (access.operation === "open") setWorkspace(access.workspace);
     setBusy(false); setVisible(true); request.current = null;
   }
-  function finishFailure(error: DecisionFailure) { setFailure(error); setBusy(false); request.current = null; if (error.retryAfterSeconds) { retryAt.current = Date.now() + error.retryAfterSeconds * 1000; setRemaining(error.retryAfterSeconds); } }
+  function finishFailure(error: DecisionFailure) { setVisible(false); setFailure(error); setBusy(false); request.current = null; if (error.retryAfterSeconds) { retryAt.current = Date.now() + error.retryAfterSeconds * 1000; setRemaining(error.retryAfterSeconds); } }
   loadRef.current = () => load();
   useEffect(() => {
     void loadRef.current();
@@ -91,18 +94,18 @@ export function RenewalScreen({ identity, workspaceId, mode, cycleId, initialCli
     return result;
   };
   const choices = (clients?.nextCursor || operators?.nextCursor) && <section className="rr-renewal-app__options" aria-label="More choices"><p>More clients or team members are available. Load additional choices if yours is missing.</p><div className="rr-workspace-app__actions">{clients?.nextCursor && <button type="button" className="rr-clients__outline-action" disabled={busy} onClick={() => void more("clients")}>Load more client choices</button>}{operators?.nextCursor && <button type="button" className="rr-clients__outline-action" disabled={busy} onClick={() => void more("operators")}>Load more team choices</button>}</div></section>;
-  return <div className="rr-workspace-app"><header className="rr-workspace-app__header"><a className="rr-dashboard__brand" href="/workspaces">RenewRelay</a><a className="rr-clients__outline-action" href="/account">Your account</a></header><main id="main-content" className="rr-workspace-app__main">
-    <nav aria-label="Workspace navigation" className="rr-workspace-app__actions rr-client-app__nav"><a className="rr-clients__outline-action" href={listHref}>Renewals</a><a className="rr-clients__outline-action" href={`${base}/clients`}>Clients</a><a className="rr-clients__outline-action" href={`${base}/deliveries`}>Deliveries</a>{workspace?.role==="owner"&&<a className="rr-clients__outline-action" href={`${base}/alerts`}>Alerts</a>}<a className="rr-clients__outline-action" href={base}>Workspace overview</a>{mode !== "edit" && mode !== "activate" ? <button className="rr-clients__outline-action" disabled={busy || remaining > 0} onClick={() => { setReadOnly(false); void load(); }}>{remaining ? `Try again in ${remaining}s` : mode === "new" ? "Refresh choices" : "Refresh records"}</button> : null}</nav>
-    {busy && <p role="status">Checking access and loading renewal information…</p>}
+  return <div className={`rr-workspace-app${mode === "list" ? " rr-renewals-page" : " rr-renewal-workflow"}`}><section className="rr-workspace-app__main">
+    {mode !== "list" && mode !== "detail" && <div className="rr-workspace-app__toolbar"><button className="rr-clients__outline-action" disabled={busy || remaining > 0} onClick={() => { setReadOnly(false); void load(); }}>{remaining ? `Try again in ${remaining}s` : mode === "new" ? "Refresh choices" : "Refresh records"}</button></div>}
+    {busy && <DashboardLoading label="Loading renewals" initial={!visible} />}
     {failure && <section className="rr-workspace-app__status"><h1>Renewal information couldn’t be loaded</h1><AuthNotice error>{failure.message}</AuthNotice>{activatedVersion !== null && <AuthNotice>Draft activation was recorded. Retry loading to view the current renewal.</AuthNotice>}<div className="rr-workspace-app__actions"><button className="rr-dashboard__primary" disabled={busy || remaining > 0} onClick={() => void load()}>Retry loading</button>{recovery && <a className="rr-clients__outline-action" href={recovery}>Restore account access</a>}</div></section>}
-    <div hidden={!visible}>
-      {workspace && <p className="rr-client-app__context">{workspace.name}</p>}
+    <div inert={mode !== "list" && busy} hidden={!visible}>
+
       {readOnly && mode === "list" && <AuthNotice>This workspace currently permits reading only. Changes are unavailable.</AuthNotice>}
 
-      {mode === "list" && page && <RenewalQueue canImport={workspace?.role!=="member"} importHref={`${listHref}/import`} rows={page.items} clientNames={clientNames} operatorNames={operatorNames} status={filters.status ?? "all"} onStatusChange={status => apply({ limit: 25, ...(status === "all" ? {} : { status }) })} canWrite={!readOnly && !busy} newHref={`${listHref}/new`} detailHref={detailHref} nextCursor={page.nextCursor} onLoadMore={!busy && !remaining ? () => void load(page.nextCursor ?? undefined) : undefined} filtered={Object.keys(filters).some(key => key !== "limit")} onClearFilters={() => apply({ limit: 25 })} filters={<QueueFilters choices={choices} applied={filters} clients={Object.fromEntries(clients?.items.map(row => [row.id, row.name]) ?? [])} operators={Object.fromEntries(operators?.items.map(row => [row.userId, row.label]) ?? [])} onApply={apply} />} />}
+      {mode === "list" && page && <RenewalQueue refreshAction={<button type="button" className="rr-clients__text-action rr-renewals-page__refresh" disabled={busy || remaining > 0} onClick={() => { setReadOnly(false); void load(undefined, filters, true); }}>{remaining ? `Try again in ${remaining}s` : "Refresh"}</button>} canImport={workspace?.role!=="member"} importHref={`${listHref}/import`} rows={page.items} clientNames={clientNames} operatorNames={operatorNames} status={filters.status ?? "all"} onStatusChange={status => apply({ limit: 25, ...(status === "all" ? {} : { status }) })} canWrite={!readOnly} newHref={`${listHref}/new`} detailHref={detailHref} nextCursor={page.nextCursor} onLoadMore={!busy && !remaining ? () => void load(page.nextCursor ?? undefined) : undefined} filtered={Object.keys(filters).some(key => key !== "limit")} onClearFilters={() => apply({ limit: 25 })} filters={<QueueFilters choices={choices} applied={filters} clients={Object.fromEntries(clients?.items.map(row => [row.id, row.name]) ?? [])} operators={Object.fromEntries(operators?.items.map(row => [row.userId, row.label]) ?? [])} onApply={apply} />} />}
       {mode === "new" && clients && operators && workspace && <RenewalForm choices={choices} clients={clients.items} operators={operators.items.map(row => ({ ...row, removedAt: null }))} timezone={workspace.timezone} action={create} canWrite={!readOnly} initialClientId={initialClientId} onClientChange={setSelectedClientId} clientsHref={`${base}/clients`} listHref={listHref} detailHref={detailHref} />}
-      {mode === "detail" && detail && <RenewalDetails record={detail} clientName={detail.clientName} operatorName={detail.operatorLabel ?? "Former or unavailable member"} connected recordHref={detailHref(detail.cycle.id)} listHref={listHref} canWrite={!readOnly && detail.allowedActions.length > 0} />}
+      {mode === "detail" && detail && <RenewalDetails refreshAction={<button type="button" className="rr-clients__text-action rr-renewal-detail__refresh" disabled={busy || remaining > 0} onClick={() => void load()}>{remaining ? `Try again in ${remaining}s` : "Refresh"}</button>} record={detail} clientName={detail.clientName} operatorName={detail.operatorLabel ?? "Former or unavailable member"} connected recordHref={detailHref(detail.cycle.id)} listHref={listHref} canWrite={!readOnly && detail.allowedActions.length > 0} />}
       {(mode === "edit" || mode === "activate") && editBase && <>{detail && detail.cycle.version !== editBase.cycle.version && activatedVersion === null && <AuthNotice>The saved record changed while this form was open. This review still uses its original version; reload the renewal details before starting again.</AuthNotice>}<RenewalEditForm mode={mode === "activate" ? "activate" : "revise"} record={editBase} clientName={editBase.clientName} today={new Intl.DateTimeFormat("en-CA", { timeZone: editBase.cycle.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())} action={mode === "activate" ? activate : revise} canWrite={!readOnly} recordHref={detailHref(editBase.cycle.id)} /></>}
     </div>
-  </main></div>;
+  </section></div>;
 }

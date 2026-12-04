@@ -37,7 +37,7 @@ export function DecisionRequestForm({ record, contacts, canIssue, action, previe
     setError(""); state.clearFailure(); setReviewedEmail(active.find(contact=>contact.id===result.data.contactId)?.email??""); setReviewed(result.data);
   }
   async function confirm(){if(!reviewed||blocked||state.pending||state.remaining)return;const response=await state.run(reviewed);if(response?.status==="success")setCreated(response);}
-  return <div className="rr-decision-staff">
+  return <div className="rr-decision-staff rr-decision-staff--request">
     <Link className="rr-clients__back" href={recordHref} onClick={event=>{if(state.pending||state.frozen)event.preventDefault();}}>Back to renewal</Link>
     <div className="rr-dashboard__page-heading"><h1 ref={heading} tabIndex={-1}>{created ? preview ? "Request preview ready" : "Request queued" : reviewed ? "Review decision request" : "Request a client decision"}</h1><p>{created ? "Queued is a delivery state, not confirmation that an email was delivered." : "Review the terms and choose who should respond."}</p></div>
     {created ? <><AuthNotice>{preview ? "No email or reminder was sent. This is a local request preview." : "The request has been queued for delivery."}</AuthNotice><p className="rr-decision-staff__revision">Revision {created.revision}</p><div className="rr-decision-staff__links">{preview && <Link className="rr-dashboard__primary" href={`/decision-preview?request=${created.requestId}`}>Open client preview</Link>}<Link className="rr-clients__outline-action" href={`${recordHref}/responses`}>View responses</Link></div></> : <>

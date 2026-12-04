@@ -4,3 +4,8 @@
 .rr-renewal-app__options { padding: 0; margin: 24px 0; }
 .rr-renewal-app__options > p { margin: 0; font-size: 13px; line-height: 1.75; color: #526171; }
 .rr-renewal-app__options .rr-workspace-app__actions { margin-top: 14px; }
+
+/* Wired screens live inside the approved shared dashboard shell. */
+.rr-dashboard__main .rr-workspace-app{min-height:0;background:transparent}
+.rr-dashboard__main .rr-workspace-app__main{max-width:none;margin:0;padding:0;min-width:0}
+.rr-workspace-app__toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:24px}

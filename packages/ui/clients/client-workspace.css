@@ -1,0 +1,64 @@
+/* Operational Clients density; previews and other workspace screens retain their own layouts. */
+.rr-clients-workspace .rr-clients__heading { gap: 16px; margin-bottom: 20px; align-items: center; }
+.rr-clients-workspace .rr-clients__heading h1 { font-size: 25px; line-height: 1.3; margin: 0; }
+.rr-clients-workspace .rr-dashboard__page-heading p { margin-top: 6px; font-size: 13px; line-height: 1.6; }
+.rr-clients-workspace .rr-client-app__heading-actions { gap: 8px; flex-shrink: 0; }
+.rr-clients-workspace .rr-clients__title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.rr-clients-workspace .rr-clients__title-row .rr-clients__status { margin: 0; }
+.rr-clients-workspace .rr-clients__back-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.rr-clients-workspace .rr-clients__back { min-height: 36px; margin: 0; }
+.rr-clients-workspace .rr-clients__list-panel,
+.rr-clients-workspace .rr-clients__section { border-radius: 9px; }
+.rr-clients-workspace .rr-clients__list-label { padding: 10px 16px; }
+.rr-clients-workspace .rr-clients__list > li { padding: 6px 16px; gap: 16px; }
+.rr-clients-workspace .rr-clients__list li > a,
+.rr-clients-workspace .rr-clients__plain-name { min-height: 44px; gap: 10px; font-size: 13px; }
+.rr-clients-workspace .rr-clients__monogram { width: 30px; height: 30px; border-radius: 7px; font-size: 13px; }
+.rr-clients-workspace .rr-clients__status { padding: 3px 8px; font-size: 11px; }
+.rr-clients-workspace .rr-clients__outline-action,
+.rr-clients-workspace .rr-clients__text-action { min-height: var(--rr-control-height, 36px); padding: 7px 12px; border-radius: 7px; font-size: 13px; line-height: 20px; }
+.rr-clients-workspace .rr-clients__detail-grid { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 16px; }
+.rr-clients-workspace .rr-clients__section-heading { padding: 14px 16px; gap: 12px; }
+.rr-clients-workspace .rr-clients__section-heading h2 { font-size: 15px; line-height: 22px; }
+.rr-clients-workspace .rr-clients__section-heading p { margin-top: 4px; line-height: 1.5; }
+.rr-clients-workspace .rr-clients__section-empty { padding: 20px 16px; }
+.rr-clients-workspace .rr-clients__section-empty h3 { font-size: 14px; margin-bottom: 6px; }
+.rr-clients-workspace .rr-clients__contacts > li { padding: 12px 16px; align-items: center; }
+.rr-clients-workspace .rr-clients__contacts strong { font-size: 13px; }
+.rr-clients-workspace .rr-clients__email { margin-top: 2px; }
+.rr-clients-workspace .rr-client-app__contact-actions { gap: 4px; }
+.rr-clients-workspace .rr-clients__related { padding: 16px; }
+.rr-clients-workspace .rr-clients__related p { margin: 0 0 12px; font-size: 13px; line-height: 1.65; color: #526171; }
+.rr-clients-workspace .rr-clients__notice { margin-bottom: 16px; }
+.rr-clients-workspace .rr-clients__information { padding: 12px 16px; border-radius: 7px; margin-bottom: 16px; }
+.rr-clients-workspace .rr-client-dialog { padding: 22px; border-radius: 10px; background: #fff; }
+.rr-clients-workspace .rr-client-dialog h2 { font-size: 21px; line-height: 1.3; margin-bottom: 8px; }
+.rr-clients-workspace .rr-client-dialog__workspace { margin-bottom: 12px; }
+.rr-clients-workspace .rr-client-dialog > p:not(.rr-client-dialog__workspace) { font-size: 13px; line-height: 1.65; }
+.rr-clients-workspace .rr-client-dialog form { margin-top: 20px; gap: 18px; }
+.rr-clients-workspace .rr-client-dialog .rr-auth__label-row { margin-bottom: 6px; font-size: 12px; }
+.rr-clients-workspace .rr-client-dialog input:not([type=checkbox]) { min-height: 38px; padding: 8px 10px; border-radius: 7px; font-size: 14px; line-height: 20px; }
+.rr-clients-workspace .rr-client-dialog__actions { gap: 8px; }
+.rr-clients-workspace .rr-client-dialog__cancel,
+.rr-clients-workspace .rr-client-dialog__submit { min-height: var(--rr-control-height, 36px); padding: 7px 12px; border-radius: 7px; font-size: 13px; line-height: 20px; }
+.rr-clients-workspace .rr-client-dialog__close { top: 8px; right: 8px; }
+.rr-clients-workspace .rr-client-dialog__success { width: 40px; height: 40px; border-radius: 9px; margin-bottom: 16px; }
+.rr-clients-workspace .rr-client-dialog__result { margin-block: 16px; padding: 12px 14px; border-radius: 7px; }
+.rr-clients-workspace .rr-client-dialog__result strong { font-size: 15px; }
+.rr-clients-workspace .rr-client-dialog .rr-client-app__confirmation { font-size: 13px; gap: 10px; }
+@media (max-width: 1050px) { .rr-clients-workspace .rr-clients__detail-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .rr-clients-workspace .rr-clients__heading { flex-direction: column; align-items: stretch; gap: 12px; }
+  .rr-clients-workspace .rr-clients__heading h1 { font-size: 23px; }
+  .rr-clients-workspace .rr-client-app__heading-actions { justify-content: flex-start; width: auto; }
+  .rr-clients-workspace .rr-client-app__heading-actions > button { width: auto; }
+  .rr-clients-workspace .rr-clients__contacts > li { align-items: flex-start; }
+  .rr-clients-workspace .rr-client-app__contact-actions { flex-basis: auto; flex: 0 1 auto; }
+  .rr-clients-workspace .rr-client-dialog input:not([type=checkbox]) { min-height: 44px; font-size: 16px; }
+}
+@media (pointer: coarse) {
+  .rr-clients-workspace .rr-clients__back,
+  .rr-clients-workspace .rr-clients__related-link,
+  .rr-clients-workspace .rr-client-dialog input:not([type=checkbox]) { min-height: 44px; }
+}
+.rr-clients-workspace .rr-client-dialog form > .rr-auth__notice { margin: 0; }

@@ -19,6 +19,18 @@ test('shared picker preserves native form names, option groups, empty option and
 test('picker uses collision-aware trigger width and never manual screen coordinates',async()=>{const source=await readFile('packages/ui/primitives/native-select.tsx','utf8'),css=await readFile('packages/ui/primitives/native-select.css','utf8');assert.ok(source.includes('position="popper"'));assert.ok(source.includes('collisionPadding={12}'));assert.ok(source.includes('closest("dialog")'));assert.ok(css.includes('--radix-select-trigger-width'));assert.ok(css.includes('--radix-select-content-available-height'));assert.ok(!source.includes('getBoundingClientRect'));});
 test('operational providers and route subtree reset at selected workspace boundary',async()=>{const source=await readFile('apps/marketing/components/workspace/workspace-preview-scope.tsx','utf8');assert.ok(source.includes('ClientPreviewProvider key={selected.id}'));assert.ok(source.includes('<TeamPreviewProvider><SettingsPreviewProvider>'));const directory=await readFile('apps/marketing/components/workspace/workspace-directory-preview.tsx','utf8');assert.ok(!directory.includes('fetch('));assert.ok(!directory.includes('localStorage'));assert.ok(directory.includes('operation:"open"'));});
 test('sidebar workspace identity exposes chooser on desktop and dialog',()=>{const html=render(ui.DashboardShell,{workspace:row,children:'Dashboard'});assert.ok(html.includes('Switch workspace: Sample agency'));assert.equal((html.match(/href="\/workspaces"/g)||[]).length,2);});
+test('wired dashboard keeps the sidebar and scopes desktop and mobile navigation to its workspace',()=>{
+ const base='/workspaces/'+row.id;
+ const html=render(ui.DashboardShell,{workspace:row,workspaceBase:base,clientsHref:base+'/clients',activeSection:'Clients',children:'Wired client screen'});
+ assert.ok(html.includes('aria-label="Workspace sidebar"'));
+ assert.equal((html.match(/<main\b/g)||[]).length,1);
+ for(const section of ['renewals','clients','alerts','deliveries','team','settings'])assert.ok(html.includes(`href="${base}/${section}"`));
+ assert.ok(!html.includes('href="/dashboard"'));
+ assert.ok(!html.includes('href="/settings"'));
+ assert.equal((html.match(/aria-current="page"/g)||[]).length,2,'desktop and mobile highlight the same section');
+ const member=render(ui.DashboardShell,{workspace:{...row,role:'member'},workspaceBase:base,clientsHref:base+'/clients',children:'Member screen'});
+ for(const section of ['alerts','team','settings'])assert.ok(!member.includes(`href="${base}/${section}"`));
+});
 
 test('app directory omits creation and preview destinations while retaining account recovery',()=>{const html=render(ui.WorkspaceDirectory,{initialPage:{items:[],nextCursor:null},currentId:null,createHref:null,accountHref:'/auth-complete',action:async()=>{throw Error('Unexpected read');},onOpened:()=>{}});assert.ok(!html.includes('href="/workspace-setup"'));assert.ok(!html.includes('href="/account"'));assert.ok(html.includes('href="/auth-complete"'));assert.ok(html.includes('Workspace creation will be connected in the next batch.'));});
 
@@ -41,3 +53,27 @@ test('archived closed records retain the supported correction action',()=>{const
 
 test('connected decision request and response screens keep scoped destinations and review before queuing',()=>{const href='/workspaces/'+row.id+'/renewals/'+row.id,record={...draftRecord,cycle:{...draftRecord.cycle,state:'open',clientQuoteMinor:0,term:'Annual',respondBy:'2027-01-01'},allowedActions:['issue']};const html=render(ui.DecisionRequestForm,{record,contacts:[{id:row.id,clientId:row.id,name:'Contact',email:'recipient@example.test',version:1,archivedAt:null}],canIssue:true,recordHref:href,clientHref:'/workspaces/'+row.id+'/clients/'+row.id,action:async()=>{throw Error('Unexpected command');}});assert.ok(html.includes('Review request'));assert.ok(html.includes('0.00'));assert.ok(!html.includes('href="/renewals/'));assert.ok(html.includes('href="'+href+'"'));const response={id:row.id,choice:'question',question:'<script>question</script>',createdAt:'2026-12-02T10:00:00.000Z',request:{id:row.id,revision:1,recipientEmail:'recipient@example.test',service:'Hosting',currency:'INR',amountMinor:0,term:'Annual',respondBy:'2027-01-01',customerNote:null},resolution:null};const rendered=render(ui.StaffDecisionResponses,{cycleId:row.id,responses:[response],recordHref:href,canResolve:true});assert.ok(rendered.includes('href="'+href+'/responses/'+row.id+'/resolve"'));assert.ok(rendered.includes('&lt;script&gt;'));});
 test('public decision rendering exposes only frozen client terms and actual code verification',()=>{const html=render(ui.ClientDecision,{terms:{requestId:row.id,revision:1,issuer:'Agency',service:'Hosting',currency:'INR',amountMinor:0,term:'Annual',respondBy:'2027-01-01',timezone:'Asia/Kolkata',expiryOn:'2027-03-01',noticeBy:null,note:'<script>note</script>',version:2,decided:false,supplierCostMinor:987654321},action:async()=>{throw Error('Unexpected command');}});assert.ok(html.includes('Send verification code'));assert.ok(!html.includes('any 6 digits'));assert.ok(!html.includes('987654321'));assert.ok(html.includes('&lt;script&gt;'));});
+
+test('renewal details prioritize one allowed workflow without dropping secondary capabilities',()=>{
+ const href='/workspaces/'+row.id+'/renewals/'+row.id;
+ const record={...draftRecord,cycle:{...draftRecord.cycle,state:'ready',blockedReason:'Provider needs confirmation'},allowedActions:['complete','blocker','issue','billing']};
+ const props={record,clientName:'Client',operatorName:'Member',canWrite:true,connected:true,recordHref:href};
+ const html=render(ui.RenewalDetails,props);
+ assert.equal((html.match(/class="rr-dashboard__primary"/g)||[]).length,1);
+ assert.ok(html.includes('class="rr-dashboard__primary" href="'+href+'/clear-blocker"'));
+ for(const action of ['follow-through','request','billing','responses','history'])assert.ok(html.includes('href="'+href+'/'+action+'"'));
+ const denied=render(ui.RenewalDetails,{...props,canWrite:false});
+ assert.ok(!denied.includes('rr-dashboard__primary'));
+ for(const action of ['clear-blocker','follow-through','request','billing'])assert.ok(!denied.includes('href="'+href+'/'+action+'"'));
+});
+
+test('client details preserve scoped renewal access while archived clients disable record changes',()=>{
+ const client={id:row.id,name:'Archived client',version:1,archivedAt:'2026-12-04T10:00:00Z'};
+ const base='/workspaces/'+row.id;
+ const html=render(ui.ClientDetails,{client,contacts:[{id:row.id,clientId:row.id,name:'Contact',email:'contact@example.test',version:1,archivedAt:null}],canWrite:true,allClientsHref:base+'/clients',renewalsHref:base+'/renewals?client='+row.id,newRenewalHref:base+'/renewals/new?client='+row.id,onRename:()=>{},onAddContact:()=>{},onEditContact:()=>{},onArchiveClient:()=>{},onArchiveContact:()=>{}});
+ assert.ok(html.includes('href="'+base+'/renewals?client='+row.id+'"'));
+ assert.ok(!html.includes('/renewals/new?client='));
+ for(const name of ['Edit client name','Archive client','Add contact'])assert.match(html.replace(/<svg[\s\S]*?<\/svg>/g,''),new RegExp('<button[^>]*disabled[^>]*>[^<]*'+name+'</button>'));
+ assert.match(html,/<button[^>]*disabled[^>]*aria-label="Edit contact Contact"/);
+ assert.ok(!html.includes('href="/renewals'));
+});

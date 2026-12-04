@@ -1,4 +1,5 @@
 "use client";
+import { DashboardLoading } from "../../../../packages/ui/dashboard/dashboard-loading";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthNotice } from "../../../../packages/ui/auth/auth-fields";
 import { RenewalEditForm } from "../../../../packages/ui/renewals/renewal-edit-form";
@@ -7,7 +8,6 @@ import { OrganizationForm } from "../../../../packages/ui/renewals/organization-
 import { RenewalHistory } from "../../../../packages/ui/renewals/renewal-history";
 import type { RenewalHistoryRow } from "../../../../packages/ui/renewals/organization-contracts";
 import type { DecisionFailure } from "../../../../packages/ui/decisions/contracts";
-import type { WorkspaceView } from "../../../../packages/ui/workspace/contracts";
 import { workspaceAction } from "../workspace/workspace-action";
 import { renewalReads, renewalFailure, type RenewalDetail, type OperatorPage } from "./renewal-action";
 import { workflowActions } from "./workflow-action";
@@ -19,7 +19,7 @@ export type WorkflowMode = "assignment" | "record-offline" | "ready" | "blocker"
 export function WorkflowScreen({ identity, workspaceId, cycleId, mode, responseId }: { identity: { id: string; }; workspaceId: string; cycleId: string; mode: WorkflowMode; responseId?:string }) {
   const base = `/workspaces/${workspaceId}`, list = `${base}/renewals`, href = `${list}/${cycleId}`;
   const reads = useMemo(() => renewalReads(identity.id, workspaceId), [identity.id, workspaceId]), access = useMemo(() => workspaceAction(identity.id), [identity.id]);
-  const [workspace, setWorkspace] = useState<WorkspaceView | null>(null), [latest, setLatest] = useState<RenewalDetail | null>(null), [snapshot, setSnapshot] = useState<RenewalDetail | null>(null);
+  const [latest, setLatest] = useState<RenewalDetail | null>(null), [snapshot, setSnapshot] = useState<RenewalDetail | null>(null);
   const [contacts,setContacts]=useState<ContactPage>({items:[],nextCursor:null}),[responses,setResponses]=useState<ResponsePage>({items:[],nextCursor:null});
   const [response,setResponse]=useState<ResponsePage["items"][number]|undefined>();
   const decisions=useMemo(()=>decisionStaffActions(identity.id,workspaceId,cycleId,responseId),[identity.id,workspaceId,cycleId,responseId]);
@@ -29,10 +29,10 @@ export function WorkflowScreen({ identity, workspaceId, cycleId, mode, responseI
   const [visible, setVisible] = useState(false), [busy, setBusy] = useState(false), [failure, setFailure] = useState<DecisionFailure | null>(null), [readOnly, setReadOnly] = useState(false), [saved, setSaved] = useState(false), [uncertain, setUncertain] = useState(false), [remaining, setRemaining] = useState(0);
   const controller = useRef<AbortController | null>(null), revision = useRef(0), retryAt = useRef(0), loadRef = useRef<() => Promise<void>>(async () => {});
   const actions = useMemo(() => workflowActions(identity.id, workspaceId, cycleId, snapshot?.item.id ?? ""), [identity.id, workspaceId, cycleId, snapshot?.item.id]);
-  function fail(error: DecisionFailure) { setFailure(error); setBusy(false); if (error.retryAfterSeconds) { retryAt.current = Date.now() + error.retryAfterSeconds * 1000; setRemaining(error.retryAfterSeconds); } }
+  function fail(error: DecisionFailure) { setVisible(false); setFailure(error); setBusy(false); if (error.retryAfterSeconds) { retryAt.current = Date.now() + error.retryAfterSeconds * 1000; setRemaining(error.retryAfterSeconds); } }
   async function load() {
     controller.current?.abort(); const abort = new AbortController(); controller.current = abort; const version = ++revision.current;
-    setVisible(false); setBusy(true); setFailure(null);
+     setBusy(true); setFailure(null);
     const allowed = await access({ operation: "open", workspaceId }, abort.signal);
     if (abort.signal.aborted || version !== revision.current) return;
     if (allowed.status === "error") { fail(allowed); return; }
@@ -63,7 +63,6 @@ export function WorkflowScreen({ identity, workspaceId, cycleId, mode, responseI
       const page = await reads.operators(undefined, abort.signal); if (abort.signal.aborted || version !== revision.current) return; if (page.status === "error") { fail(page); return; } setOperators(page.data);
     }
     if (mode === "history") { const events = await reads.history(cycleId, undefined, abort.signal); if (abort.signal.aborted || version !== revision.current) return; if (events.status === "error") { fail(events); return; } setHistory(events.data); }
-    if (allowed.operation === "open") setWorkspace(allowed.workspace);
     setLatest(record); setSnapshot(old => old ?? record); setActive(current); setOriginalActive(old => old === undefined ? current : old);
     setReadOnly(record.allowedActions.length === 0); setBusy(false); setVisible(true);
   }
@@ -101,10 +100,10 @@ export function WorkflowScreen({ identity, workspaceId, cycleId, mode, responseI
   const writable = !readOnly && (!changed || saved || uncertain);
   const recovery = failure?.code === "unauthenticated" ? "/login" : failure?.code === "email_unverified" ? "/check-email" : null;
   const options = operators.nextCursor && <div className="rr-renewal-app__options"><p>More team members are available.</p><button type="button" className="rr-clients__outline-action" disabled={busy} onClick={() => void more("operators")}>Load more team choices</button></div>;
-  return <div className="rr-workspace-app"><header className="rr-workspace-app__header"><a className="rr-dashboard__brand" href="/workspaces">RenewRelay</a><a className="rr-clients__outline-action" href="/account">Your account</a></header><main id="main-content" className="rr-workspace-app__main"><nav className="rr-workspace-app__actions rr-client-app__nav" aria-label="Workspace navigation"><a className="rr-clients__outline-action" href={list}>Renewals</a><a className="rr-clients__outline-action" href={`${base}/clients`}>Clients</a><a className="rr-clients__outline-action" href={`${base}/deliveries`}>Deliveries</a>{workspace?.role==="owner"&&<a className="rr-clients__outline-action" href={`${base}/alerts`}>Alerts</a>}<a className="rr-clients__outline-action" href={base}>Workspace overview</a>{(mode === "history" || mode === "responses") && <button type="button" className="rr-clients__outline-action" disabled={busy || remaining > 0} onClick={() => void load()}>{mode==="responses"?"Refresh responses":"Refresh activity"}</button>}</nav>
-    {busy && <p role="status">Checking access and loading renewal information…</p>}
+  return <div className="rr-workspace-app rr-renewal-workflow"><section className="rr-workspace-app__main">{(mode === "history" || mode === "responses") && <div className="rr-workspace-app__toolbar"><button type="button" className="rr-clients__outline-action" disabled={busy || remaining > 0} onClick={() => void load()}>{mode==="responses"?"Refresh responses":"Refresh activity"}</button></div>}
+    {busy && <DashboardLoading label="Loading renewal" initial={!visible} />}
     {failure && <section className="rr-workspace-app__status"><h1>Renewal information couldn’t be loaded</h1><AuthNotice error>{failure.message}</AuthNotice>{saved && <AuthNotice>Your update was recorded. Retry loading to view the current record; this will not submit the update again.</AuthNotice>}<div className="rr-workspace-app__actions"><button type="button" className="rr-dashboard__primary" disabled={busy || remaining > 0} onClick={() => void load()}>{remaining ? `Try again in ${remaining}s` : "Retry loading"}</button>{recovery && <a className="rr-clients__outline-action" href={recovery}>Restore account access</a>}</div></section>}
-    <div hidden={!visible}>{workspace && <p className="rr-client-app__context">{workspace.name}</p>}{changed && !saved && <AuthNotice>{uncertain ? "The saved record changed while the result was unconfirmed. Retry the original update to confirm its result before starting another change." : "The record changed while this form was open. Return to its current details before starting again."}</AuthNotice>}
+    <div inert={busy} hidden={!visible}>{changed && !saved && <AuthNotice>{uncertain ? "The saved record changed while the result was unconfirmed. Retry the original update to confirm its result before starting another change." : "The record changed while this form was open. Return to its current details before starting again."}</AuthNotice>}
       {snapshot&&mode==="request"&&<DecisionRequestForm record={snapshot} contacts={contacts.items} canIssue={writable&&snapshot.allowedActions.includes("issue")} action={wrap(decisions.issue)} recordHref={href} clientHref={`${base}/clients/${snapshot.item.clientId}`} choices={contacts.nextCursor&&<div className="rr-renewal-app__options"><p>More client contacts are available.</p><button type="button" className="rr-clients__outline-action" disabled={busy} onClick={()=>void more("contacts")}>Load more contact choices</button></div>}/>}
       {latest&&mode==="responses"&&<StaffDecisionResponses cycleId={cycleId} responses={responses.items} recordHref={href} canResolve={!readOnly} nextCursor={responses.nextCursor} onLoadMore={!busy&&!remaining?()=>void more("responses"):undefined}/>}
       {snapshot&&mode==="resolve"&&response&&<FollowThroughForm mode="resolve-question" record={snapshot} response={response} canWrite={writable} unavailableReason={unavailableReason} today={today(snapshot.cycle.timezone)} clientName={snapshot.clientName} recordHref={href} action={wrap(decisions.resolve)}/>}
@@ -113,6 +112,6 @@ export function WorkflowScreen({ identity, workspaceId, cycleId, mode, responseI
       {snapshot && (mode === "follow-through" || mode === "billing" || mode === "clear-blocker") && <FollowThroughForm mode={mode === "follow-through" ? "complete" : mode} record={snapshot} canWrite={writable} unavailableReason={unavailableReason} today={today(snapshot.cycle.timezone)} clientName={snapshot.clientName} recordHref={href} detailHref={id => `${list}/${id}`} continueHref={mode === "clear-blocker" ? `${href}/follow-through` : `${href}/billing`} action={wrap(actions.follow)} />}
       {snapshot && (mode === "assignment" || mode === "withdraw" || mode === "archive" || mode === "correct") && <OrganizationForm mode={mode} record={snapshot} activeCycle={originalActive} successor={originalSuccessor} successorHasRequests={originalSuccessor?.hasOutstandingRequests} operators={operators.items.map(row => ({ ...row, removedAt: null }))} directoryAvailable={mode === "assignment"} choices={options} canWrite={writable} unavailableReason={unavailableReason} recordHref={href} action={wrap(actions.organization)} />}
       {latest && mode === "history" && <RenewalHistory cycleId={cycleId} service={latest.cycle.service} rows={history.items} actorNames={Object.fromEntries(operators.items.map(row => [row.userId, row.label]))} nextCursor={history.nextCursor} onLoadMore={!busy && !remaining ? () => void more("history") : undefined} recordHref={href} />}
-    </div></main></div>;
+    </div></section></div>;
 }
 function today(timezone: string) { return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
