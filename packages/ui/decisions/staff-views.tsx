@@ -25,7 +25,7 @@ export function DecisionRequestForm({ record, contacts, canIssue, action, previe
   const state = useDecisionAction(action);
   const { cycle } = record;
   const active = contacts.filter(contact => contact.clientId === record.item.clientId && !contact.archivedAt);
-  const blocked = !canIssue || !!state.failure && ["stale_version", "invalid_transition", "unresolved_questions", "forbidden", "unauthenticated", "mfa_required", "workspace_read_only", "workspace_deleting", "not_found", "email_unverified", "idempotency_conflict"].includes(state.failure.code);
+  const blocked = !canIssue || !!state.failure && ["stale_version", "invalid_transition", "unresolved_questions", "forbidden", "unauthenticated", "workspace_read_only", "workspace_deleting", "not_found", "email_unverified", "idempotency_conflict"].includes(state.failure.code);
   const locked = state.pending || !!state.frozen || blocked;
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [created,reviewed]);
   useEffect(()=>{if(state.failure)status.current?.focus();},[state.failure]);

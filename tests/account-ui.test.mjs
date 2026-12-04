@@ -9,8 +9,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root=dirname(dirname(fileURLToPath(import.meta.url)));await mkdir(join(root,'.next'),{recursive:true});const directory=await mkdtemp(join(root,'.next','account-unit-'));after(()=>rm(directory,{recursive:true,force:true}));const output=join(directory,'account.mjs');
 await build({stdin:{contents:`export * from "./packages/ui/account/contracts";export * from "./packages/ui/account/policy";export { AccountSessions } from "./packages/ui/account/account-sessions";export { AccountSecurity, PersonalExport } from "./packages/ui/account/account-data";export { AccountDeletion } from "./packages/ui/account/account-delete";export { DashboardShell } from "./packages/ui/dashboard/dashboard-shell";`,resolveDir:root},outfile:output,bundle:true,packages:'external',platform:'node',format:'esm',jsx:'automatic',logLevel:'silent'});
 const ui=await import(pathToFileURL(output).href);const action=async()=>{throw Error('Static render cannot call a service')};const render=(C,props)=>renderToStaticMarkup(createElement(C,props));
-const profile={id:'sample',name:'Sample',email:'sample@agency.example',emailVerified:true,image:null,createdAt:'2026-01-01T00:00:00Z',updatedAt:'2026-01-01T00:00:00Z',twoFactorEnabled:true};const access={recentAuth:true,mfaVerified:true};const eligibility={eligible:true,retainedMemberships:0,requirement:'Resolve all retained memberships',scope:'Database identity scope'};
-const session={id:'opaque-session',createdAt:'2026-11-01T00:00:00Z',expiresAt:'2099-01-01T00:00:00Z',mfaVerifiedAt:null,ipAddress:null,userAgent:null};
+const profile={id:'sample',name:'Sample',email:'sample@agency.example',emailVerified:true,image:null,createdAt:'2026-01-01T00:00:00Z',updatedAt:'2026-01-01T00:00:00Z'};const access={recentAuth:true};const eligibility={eligible:true,retainedMemberships:0,requirement:'Resolve all retained memberships',scope:'Database identity scope'};
+const session={id:'opaque-session',createdAt:'2026-11-01T00:00:00Z',expiresAt:'2099-01-01T00:00:00Z',ipAddress:null,userAgent:null};
 test('session and UUID page cursors remain distinct route contracts',()=>{
  assert.equal(ui.sessionPageInput.safeParse({after:'opaque-session',limit:'100'}).success,true);
  assert.equal(ui.accountPageInput.safeParse({after:'opaque-session',limit:'100'}).success,false);
@@ -25,13 +25,19 @@ test('unknown-result revoke retry is limited to a known different current sessio
  assert.equal(ui.canRetryRevoke({sessionId:'other'},'current'),true);assert.equal(ui.canRetryRevoke({sessionId:'current'},'current'),false);assert.equal(ui.canRetryRevoke({sessionId:'other'},null),false);assert.equal(ui.canRetryRevoke({all:true},'current'),false);
  assert.equal(ui.endsKnownSession({all:true},null),true);assert.equal(ui.endsKnownSession({sessionId:'current'},'current'),true);
 });
-test('deletion requires zero retained memberships plus recent auth AND MFA',()=>{
- assert.equal(ui.canDeleteAccount(access,eligibility),true);assert.equal(ui.canDeleteAccount(access,{...eligibility,retainedMemberships:1}),false);assert.equal(ui.canDeleteAccount(access,null),false);assert.equal(ui.canDeleteAccount({...access,mfaVerified:false},eligibility),false);assert.equal(ui.canDeleteAccount({...access,recentAuth:false},eligibility),false);
- assert.equal(ui.mfaRecovery({...profile,twoFactorEnabled:false}),'/setup-authenticator');assert.equal(ui.mfaRecovery(profile),'/two-factor');
+test('deletion requires zero retained memberships and recent authentication',()=>{
+ assert.equal(ui.canDeleteAccount(access,eligibility),true);assert.equal(ui.canDeleteAccount(access,{...eligibility,retainedMemberships:1}),false);assert.equal(ui.canDeleteAccount(access,null),false);assert.equal(ui.canDeleteAccount({...access,recentAuth:false},eligibility),false);
 });
-test('deletion schema preserves current password and exact confirmation without version fields',()=>{
+test('deletion schema preserves supplied password and supports provider reauthentication with exact confirmation',()=>{
  const body={confirmEmail:'Sample@agency.example',password:' legacy password ',confirm:true};assert.deepEqual(ui.deleteAccountInput.parse(body),body);
- assert.equal(ui.deleteAccountInput.safeParse({...body,password:''}).success,false);assert.equal(ui.deleteAccountInput.safeParse({...body,password:'x'.repeat(1025)}).success,false);assert.equal(ui.deleteAccountInput.safeParse({...body,confirm:false}).success,false);assert.equal(ui.deleteAccountInput.safeParse({...body,expectedVersion:1}).success,false);
+ assert.equal(ui.deleteAccountInput.safeParse({...body,password:''}).success,true);assert.equal(ui.deleteAccountInput.safeParse({...body,password:'x'.repeat(1025)}).success,false);assert.equal(ui.deleteAccountInput.safeParse({...body,confirm:false}).success,false);assert.equal(ui.deleteAccountInput.safeParse({...body,expectedVersion:1}).success,false);
+});
+test('provider-only account deletion does not request a nonexistent password',()=>{
+ const initialEligibility={eligible:true,retainedMemberships:0,requirement:'No memberships',scope:'Identity'};
+ const html=render(ui.AccountDeletion,{profile,access:{...access,passwordRequired:false},initialEligibility,read:action,action});
+ assert.ok(!html.includes('id="account-delete-password"'));assert.ok(html.includes('Review account deletion'));
+ const password=render(ui.AccountDeletion,{profile,access:{...access,passwordRequired:true},initialEligibility,read:action,action});
+ assert.ok(password.includes('id="account-delete-password"'));
 });
 test('session list does not invent current badge, last-active, location or device recognition',()=>{
  const html=render(ui.AccountSessions,{profile,access,initialPage:{items:[session],nextCursor:null},currentSessionId:null,read:action,revoke:action});assert.ok(html.includes('current sign-in is not identified'));assert.ok(html.includes('Not recorded'));assert.ok(!html.includes('Last active'));assert.ok(!html.includes('London'));

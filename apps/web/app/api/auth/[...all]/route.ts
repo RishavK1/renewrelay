@@ -1,130 +1,109 @@
-import { observeRoute } from "@renewrelay/operations/telemetry";
-import { setTimeout as wait } from "node:timers/promises";
-import { setActor } from "@renewrelay/db/database";
-import { hashPassword } from "@renewrelay/domain/passwords";
-import { randomUUID } from "node:crypto";
-import { runtime } from "@server/runtime";
-import { readJsonText } from "@server/http";
-import { limitRequest } from "@server/rate-limits";
-import { DomainError } from "@renewrelay/domain/errors";
-import { consumeRate } from "@renewrelay/domain/rate-limits";
-import { z } from "zod";
+import {observeRoute} from "@renewrelay/operations/telemetry";
+import {setTimeout as wait} from "node:timers/promises";
+import {randomUUID} from "node:crypto";
+import {z} from "zod";
+import {runtime} from "@server/runtime";
+import {readJsonText} from "@server/http";
+import {limitRequest} from "@server/rate-limits";
+import {legacyFixtureHandler} from "@server/legacy-auth-handler";
+import {DomainError} from "@renewrelay/domain/errors";
+import {consumeRate} from "@renewrelay/domain/rate-limits";
+import {setActor} from "@renewrelay/db/database";
+import {hostedAuthRequest,hostedSession,providerTokenHash,type HostedAuthRequest} from "@renewrelay/integrations/supabase-session";
+import {createSupabaseIdentityClient,verifySupabaseRecoveryIdentity} from "@renewrelay/integrations/supabase-identity";
+import {revokeHostedSessions,resetHostedSessions} from "@renewrelay/integrations/supabase-account";
 
-const readPaths = new Set(["/api/auth/get-session", "/api/auth/verify-email"]);
-const writePaths = new Set([
-  "/api/auth/sign-up/email", "/api/auth/sign-in/email", "/api/auth/sign-out",
-  "/api/auth/send-verification-email", "/api/auth/request-password-reset", "/api/auth/reset-password",
-  "/api/auth/two-factor/enable", "/api/auth/two-factor/verify-totp", "/api/auth/two-factor/verify-backup-code",
-  "/api/auth/two-factor/generate-backup-codes", "/api/auth/two-factor/get-totp-uri",
-]);
-const verificationPaths = new Set(["/api/auth/two-factor/verify-totp", "/api/auth/two-factor/verify-backup-code"]);
-
-async function handle(request: Request) {
-  const started = performance.now();
-  try {
-    const path = new URL(request.url).pathname;
-    const resetLink = /^\/api\/auth\/reset-password\/[A-Za-z0-9_-]{16,128}$/.test(path);
-    if (request.method === "GET" ? !readPaths.has(path) && !resetLink : !writePaths.has(path)) {
-      throw new DomainError(404, "not_found", "The requested resource was not found.");
-    }
-    // Session reads back every protected-screen check; keep them out of the
-    // sensitive login/verification budget without relaxing those write limits.
-    await limitRequest(request, path === "/api/auth/get-session" ? "session" : "auth");
-    let body: string | undefined;
-    if (request.method === "POST") {
-      if (request.headers.get("origin") !== runtime().origin) throw new DomainError(403, "invalid_origin", "Use the configured origin.");
-      body = await readJsonText(request);
-      let input;
-      try { input = JSON.parse(body); } catch { throw new DomainError(400, "invalid_json", "Send a JSON object."); }
-      if (!input || typeof input !== "object" || Array.isArray(input)) throw new DomainError(400, "invalid_request", "Send a JSON object.");
-      if (input.trustDevice === true || (input.method !== undefined && input.method !== "totp")) {
-        throw new DomainError(400, "invalid_request", "Use authenticator verification for each sign-in.");
-      }
-      if (["/api/auth/sign-up/email", "/api/auth/send-verification-email"].includes(path) && z.email().safeParse(input.email).success) {
-        // Shared across IPs/replicas and checked before account lookup. The DB key
-        // is HMAC'd; unknown and verified addresses receive the same limit.
-        await consumeRate(runtime().db, runtime().decisionSecret,
-          `identity-verification/${String(input.email).toLowerCase()}`, 3, 600_000);
-      }
-      if (path === "/api/auth/request-password-reset" && z.email().safeParse(input.email).success) {
-        await consumeRate(runtime().db, runtime().decisionSecret,
-          `identity-reset/${String(input.email).toLowerCase()}`, 3, 600_000);
-      }
-      if ((path.includes("/two-factor/") && !verificationPaths.has(path)) || path === "/api/auth/sign-out") {
-        const expected=request.headers.get("X-RenewRelay-Identity");
-        if(expected){const bound=await runtime().auth.api.getSession({headers:request.headers,query:{disableCookieCache:true}});if(!bound||bound.user.id!==expected)throw new DomainError(401,"unauthenticated","Your account session changed.");}
-      }
-      if (path.includes("/two-factor/") && !verificationPaths.has(path)) {
-        const session = await runtime().auth.api.getSession({ headers: request.headers, query: { disableCookieCache: true } });
-        if (session?.user.twoFactorEnabled && !session.session.mfaVerifiedAt) throw new DomainError(403, "mfa_required", "Verify your current session first.");
-        if (session && Date.now() - session.session.createdAt.getTime() > 600_000) throw new DomainError(403, "reauthentication_required", "Sign in again before changing security settings.");
-      }
-    }
-    if (path === "/api/auth/sign-out") {
-      // The identity library intentionally swallows deletion errors. Confirm DB
-      // revocation first so clearing the browser cookie cannot hide an active,
-      // replayable session when the database refuses the delete.
-      const session = await runtime().auth.api.getSession({ headers: request.headers, query: { disableCookieCache: true } });
-      if (session) await runtime().authDb.session.deleteMany({ where: { id: session.session.id, userId: session.user.id } });
-    }
-    const response = await runtime().auth.handler(body === undefined ? request : new Request(request.url, { method: "POST", headers: request.headers, body }));
-    response.headers.set("Cache-Control", "no-store");
-    if (response.ok && path === "/api/auth/sign-in/email" && body) {
-      const input = JSON.parse(body);
-      const result = await response.clone().json();
-      if ((result.twoFactorRedirect || result.token || result.user) && typeof input.email === "string" && typeof input.password === "string") {
-        const user = await runtime().authDb.user.findUnique({ where: { email: input.email.toLowerCase() } });
-        const account = user && await runtime().authDb.account.findFirst({ where: { userId: user.id, providerId: "credential" } });
-        if (account?.password && !account.password.startsWith("rr-scrypt-v1$")) {
-          const password = await hashPassword(input.password);
-          await runtime().authDb.account.updateMany({ where: { id: account.id, password: account.password }, data: { password } });
-        }
-      }
-    }
-    if (response.ok && path === "/api/auth/two-factor/generate-backup-codes") {
-      const session = await runtime().auth.api.getSession({ headers: request.headers, query: { disableCookieCache: true } });
-      if (session) await runtime().authDb.$transaction(async tx => {
-        await setActor(tx, session.user.id);
-        await tx.identitySecurityEvent.create({ data: { userId: session.user.id, event: "mfa.backup_rotated", details: {} } });
-      });
-    }
-    if (response.ok && verificationPaths.has(path)) {
-      const cookies = new Map((request.headers.get("cookie") ?? "").split(";").map(value => {
-        const index = value.indexOf("="); return [value.slice(0, index).trim(), value.slice(index + 1)] as const;
-      }));
-      for (const value of response.headers.getSetCookie()) {
-        const cookie = value.split(";")[0]!;
-        const index = cookie.indexOf("="); cookies.set(cookie.slice(0, index), cookie.slice(index + 1));
-      }
-      const headers = new Headers(request.headers);
-      headers.set("cookie", [...cookies].map(([key, value]) => `${key}=${value}`).join("; "));
-      const session = await runtime().auth.api.getSession({ headers, query: { disableCookieCache: true } });
-      if (session?.user.twoFactorEnabled) {
-        await runtime().authDb.$transaction(async tx => {
-          await setActor(tx, session.user.id);
-          await tx.session.update({ where: { id: session.session.id }, data: { mfaVerifiedAt: new Date() } });
-          await tx.identitySecurityEvent.create({ data: { userId: session.user.id,
-            event: path.endsWith("verify-backup-code") ? "mfa.recovered" : "mfa.verified", details: { sessionId: session.session.id } } });
-        });
-      }
-    }
-    if (["/api/auth/sign-in/email", "/api/auth/sign-up/email", "/api/auth/request-password-reset"].includes(path)) {
-      await wait(Math.max(0, 250 - (performance.now() - started)));
-    }
-    return response;
-  } catch (error) {
-    if (!(error instanceof DomainError)) {
-      console.error("RenewRelay identity boundary failed", { name: error instanceof Error ? error.name : "UnknownError" });
-    }
-    const status = error instanceof DomainError ? error.status : 500;
-    return Response.json({ error: { code: error instanceof DomainError ? error.code : "internal_error",
-      message: error instanceof DomainError ? error.message : "The request could not be completed.", requestId: randomUUID() } },
-      { status, headers: { "Cache-Control": "no-store", ...(status === 429 ? { "Retry-After": String(error instanceof DomainError ? error.retryAfter : 60) } : {}) } });
-  }
+const readPaths=new Set(["/api/auth/get-session"]);
+const writePaths=new Set(["/api/auth/sign-up/email","/api/auth/sign-in/email","/api/auth/sign-out","/api/auth/send-verification-email","/api/auth/request-password-reset","/api/auth/reset-password","/api/auth/verify-email","/api/auth/sign-in/google"]);
+const email=z.email().max(254).transform(v=>v.toLowerCase());
+const credentials=z.strictObject({email,password:z.string().min(1).max(128)});
+const signup=credentials.extend({name:z.string().trim().min(1).max(120),password:z.string().min(12).max(128)});
+function providerError(error:{status?:number;code?:string}|null,login=false){
+ if(!error)return;
+ if(error.status===429)throw new DomainError(429,'rate_limited','Too many attempts. Wait before trying again.');
+ if(error.code==='email_not_confirmed')throw new DomainError(403,'EMAIL_NOT_VERIFIED','Verify your email address before signing in.');
+ if(login&&[400,401,403,422].includes(error.status??0))throw new DomainError(401,'invalid_credentials','The email or password could not be verified.');
+ throw new DomainError(503,'temporarily_unavailable','The request could not be completed. Try again shortly.');
 }
-const GETHandler = handle;
-const POSTHandler = handle;
-
-export const GET = observeRoute("/api/auth/{action}", GETHandler);
-
-export const POST = observeRoute("/api/auth/{action}", POSTHandler);
+function parse<S extends z.ZodType>(schema:S,value:unknown):z.output<S>{const v=schema.safeParse(value);if(!v.success)throw new DomainError(400,'invalid_request','Check the request fields.');return v.data;}
+async function handle(request:Request){
+ const started=performance.now();let context:HostedAuthRequest|undefined;
+ try{
+  const current=runtime();
+  if(current.legacyAuth)return legacyFixtureHandler(request);
+  const settings=current.hosted;if(!settings)throw new Error('Hosted authentication is required.');
+  const path=new URL(request.url).pathname;
+  if(request.method==='GET'?!readPaths.has(path):!writePaths.has(path))throw new DomainError(404,'not_found','The requested resource was not found.');
+  await limitRequest(request,path==='/api/auth/get-session'?'session':'auth');
+  context=hostedAuthRequest(settings,request.headers);
+  if(request.method==='GET')return context.apply(Response.json(await hostedSession(context,settings,current.authDb)));
+  if(request.headers.get('origin')!==current.origin)throw new DomainError(403,'invalid_origin','Use the configured origin.');
+  const raw=await readJsonText(request);let input:unknown;try{input=JSON.parse(raw);}catch{throw new DomainError(400,'invalid_json','Send a JSON object.');}
+  const client=context.client;
+  let result:unknown={status:true};
+  if(path==='/api/auth/sign-in/email'){
+   const value=parse(credentials,input);
+   await consumeRate(current.db,current.decisionSecret,'identity-login/'+value.email,10,600_000);
+   const signed=await client.auth.signInWithPassword(value);providerError(signed.error,true);
+   const session=await hostedSession(context,settings,current.authDb);
+   if(!session)throw new DomainError(401,'unauthenticated','Sign in again to continue.');
+   result={user:session.user};
+  }else if(path==='/api/auth/sign-up/email'){
+   const value=parse(signup,input);
+   await consumeRate(current.db,current.decisionSecret,'identity-verification/'+value.email,3,600_000);
+   const isolated=createSupabaseIdentityClient(settings.url,settings.key);
+   const created=await isolated.auth.signUp({email:value.email,password:value.password,options:{data:{full_name:value.name}}});
+   if(created.error&&created.error.code!=='user_already_exists')providerError(created.error);
+   // Same response for new/existing identities; never expose provider tokens.
+   result={user:null,token:null};
+  }else if(path==='/api/auth/send-verification-email'||path==='/api/auth/request-password-reset'){
+   const value=parse(z.strictObject({email}),input),reset=path.endsWith('request-password-reset');
+   await consumeRate(current.db,current.decisionSecret,(reset?'identity-reset/':'identity-verification/')+value.email,3,600_000);
+   const isolated=createSupabaseIdentityClient(settings.url,settings.key);
+   const response=reset?await isolated.auth.resetPasswordForEmail(value.email):await isolated.auth.resend({type:'signup',email:value.email});
+   if(response.error?.status===429)providerError(response.error);
+   // Unknown addresses and provider delivery failures cannot become enumeration oracles.
+   if(response.error)console.error('RenewRelay identity email request was not confirmed',{operation:reset?'reset':'verification'});
+  }else if(path==='/api/auth/verify-email'){
+   const value=parse(z.strictObject({token:providerTokenHash}),input);
+   const isolated=createSupabaseIdentityClient(settings.url,settings.key);
+   const verified=await isolated.auth.verifyOtp({token_hash:value.token,type:'signup'});
+   if(verified.error)throw new DomainError(400,'INVALID_TOKEN','This verification link is invalid or expired.');
+   // Verification confirms the address but does not create an application session.
+   if(verified.data.session){const ended=await isolated.auth.signOut({scope:'local'});providerError(ended.error);}
+  }else if(path==='/api/auth/reset-password'){
+   const value=parse(z.strictObject({token:providerTokenHash,newPassword:z.string().min(12).max(128)}),input);
+   const isolated=createSupabaseIdentityClient(settings.url,settings.key);
+   const recovered=await isolated.auth.verifyOtp({token_hash:value.token,type:'recovery'});
+   if(recovered.error||!recovered.data.session)throw new DomainError(400,'INVALID_TOKEN','This reset link is invalid or expired.');
+   const recovery=await verifySupabaseRecoveryIdentity(isolated.auth,settings.url+'/auth/v1',recovered.data.session.access_token);
+   if(!recovery)throw new DomainError(400,'INVALID_TOKEN','This reset link is invalid or expired.');
+   await resetHostedSessions(current.authDb,recovery.userId,recovery.sessionId,false);
+   const changed=await isolated.auth.updateUser({password:value.newPassword});providerError(changed.error);
+   await resetHostedSessions(current.authDb,recovery.userId,recovery.sessionId,true);
+   context.clear();
+  }else if(path==='/api/auth/sign-out'){
+   parse(z.strictObject({}),input);
+   const session=await hostedSession(context,settings,current.authDb);
+   const expected=request.headers.get('X-RenewRelay-Identity');
+   if(expected&&(!session||session.user.id!==expected))throw new DomainError(401,'unauthenticated','Your account session changed.');
+   if(session)await current.authDb.$transaction(async tx=>{await setActor(tx,session.user.id);await revokeHostedSessions(tx,session.user.id,session.session.id,session.session.id,false);});
+   context.clear();
+  }else{
+   parse(z.strictObject({}),input);
+   if(!settings.google)throw new DomainError(503,'provider_unavailable','Google sign-in is not available yet. Use email and password.');
+   const response=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:settings.origin+'/auth/callback',skipBrowserRedirect:true,scopes:'openid email profile'}});
+   providerError(response.error);if(!response.data.url)throw new Error('OAuth redirect unavailable.');
+   result={url:response.data.url};
+  }
+  await wait(Math.max(0,250-(performance.now()-started)));
+  return context.apply(Response.json(result));
+ }catch(error){
+  const domain=error instanceof DomainError?error:new DomainError(503,'temporarily_unavailable','The request could not be completed. Try again shortly.');
+  if(!(error instanceof DomainError))console.error('RenewRelay hosted identity operation failed',{name:error instanceof Error?error.name:'UnknownError'});
+  const response=Response.json({error:{code:domain.code,message:domain.message,requestId:randomUUID()}},{status:domain.status,headers:{'Cache-Control':'no-store',...(domain.status===429?{'Retry-After':String(domain.retryAfter)}:{})}});
+  return context?context.apply(response):response;
+ }
+}
+export const GET=observeRoute('/api/auth/{action}',handle);
+export const POST=observeRoute('/api/auth/{action}',handle);

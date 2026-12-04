@@ -43,7 +43,7 @@ export function createWorkspaceAction(userId: string): WorkspaceCreateAction {
       const code = envelope.success ? envelope.data.error.code : "internal_error";
       if (response.status >= 500) return unknown();
       if (code === "idempotency_conflict") return { status: "error", code, message: "This request conflicts with an earlier attempt. Check your workspaces before starting again." };
-      const recovery = response.status === 401 ? "login" : code === "email_unverified" ? "check-email" : code === "mfa_required" ? "setup-authenticator" : undefined;
+      const recovery = response.status === 401 ? "login" : code === "email_unverified" ? "check-email" : undefined;
       if (response.status === 429) {
         const seconds = Number(response.headers.get("Retry-After") ?? 60);
         if (!wasUncertain) attempt = null;
@@ -51,7 +51,7 @@ export function createWorkspaceAction(userId: string): WorkspaceCreateAction {
       }
       if (wasUncertain) return { ...unknown(), recovery };
       attempt = null;
-      if (recovery) return { status: "error", code: recovery === "login" ? "unauthenticated" : code, message: recovery === "login" ? "Your session has ended or changed. Log in again." : code === "mfa_required" ? "Set up and verify your authenticator before creating a workspace." : "Verify your email address before creating a workspace.", recovery };
+      if (recovery) return { status: "error", code: recovery === "login" ? "unauthenticated" : code, message: recovery === "login" ? "Your session has ended or changed. Log in again." : "Verify your email address before creating a workspace.", recovery };
       if (response.status === 400 && code === "invalid_request") return { status: "error", code, message: "Check the workspace name and timezone.", fieldErrors: { name: ["Use a name of 1–120 characters."], timezone: ["Choose a valid business timezone."] } };
       return { status: "error", code: "creation_denied", message: "The workspace could not be created. Return to your account and try again." };
     } catch {

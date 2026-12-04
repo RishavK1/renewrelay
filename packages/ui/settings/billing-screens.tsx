@@ -20,7 +20,7 @@ export function BillingForm({ mode, billing: sourceBilling, access, action, refr
   const billing = loaded && loaded.version >= sourceBilling.version ? loaded : sourceBilling;
   const read = useDecisionAction(async (_: null, signal) => { const value = await refresh(signal); if (value.status === "success") { setLoaded(value.billing); if (mode === "checkout" && result?.operation === "checkout") setResult({ status: "success", operation: "checkout", state: value.billing.checkoutState, checkoutUrl: value.billing.checkoutUrl }); } return value; }, () => false);
   const allowed = !unavailableReason && access.role === "owner" && access.recentAuth && !access.deleting && (mode === "cancel" ? !billing.cancellationScheduled : canStartCheckout(billing));
-  const rejected = !!state.failure && ["forbidden", "unauthenticated", "mfa_required", "email_unverified", "reauthentication_required", "workspace_deleting", "paid_period_active", "subscription_unavailable", "idempotency_conflict"].includes(state.failure.code);
+  const rejected = !!state.failure && ["forbidden", "unauthenticated", "email_unverified", "reauthentication_required", "workspace_deleting", "paid_period_active", "subscription_unavailable", "idempotency_conflict"].includes(state.failure.code);
   async function confirm() {
     if (state.pending || rejected || !allowed && !state.frozen) return;
     const value = await state.run({ operation: mode, input: {} });

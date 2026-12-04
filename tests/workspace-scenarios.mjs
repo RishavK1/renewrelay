@@ -7,29 +7,23 @@ import { renewalWiringScenarios } from "./renewal-wiring-scenarios.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { addDays, localToday } from "../packages/domain/renewal-dates.ts";
-import { authCookies, totp } from "./mfa-helpers.mjs";
+import { authCookies } from "./identity-helpers.mjs";
 
 export async function workspaceScenarios(t, { api, db, password, messages, inviteKey, origin }) {
   let owner, member, empty, ids;
   const body = response => response.json().then(value => value.data);
   const headers = person => ({ Cookie: person.cookie });
-  async function person(mfa = false) {
+  async function person() {
     const email = `workspace-${randomUUID()}@example.test`;
     assert.equal((await api("/api/auth/sign-up/email", { name: "Synthetic workspace account", email, password })).status, 200);
     const user = await db.user.update({ where: { email }, data: { emailVerified: true } });
-    let cookie = authCookies(await api("/api/auth/sign-in/email", { email, password }));
-    if (mfa) {
-      const enabled = await api("/api/auth/two-factor/enable", { password, method: "totp" }, { Cookie: cookie });
-      const key = new URL((await enabled.json()).totpURI).searchParams.get("secret");
-      const confirmed = await api("/api/auth/two-factor/verify-totp", { code: await totp(key) }, { Cookie: cookie });
-      assert.equal(confirmed.status, 200); cookie = authCookies(confirmed);
-    }
+    const cookie = authCookies(await api("/api/auth/sign-in/email", { email, password }));
     return { id: user.id, email, cookie };
   }
-  await t.test("workspace pages guard sessions; directory uses actual empty or MFA-protected memberships", async () => {
+  await t.test("workspace pages guard sessions; directory uses actual empty or role-scoped memberships", async () => {
     assert.equal((await api("/workspaces")).headers.get("location"), "/login");
     assert.equal((await api(`/workspaces/${randomUUID()}`)).headers.get("location"), "/login");
-    owner = await person(true); member = await person(); empty = await person();
+    owner = await person(); member = await person(); empty = await person();
     assert.deepEqual(await body(await api("/api/v1/workspaces", undefined, headers(empty))), { items: [], nextCursor: null });
     const created = [];
     for (let i = 0; i < 3; i++) {
@@ -43,13 +37,12 @@ export async function workspaceScenarios(t, { api, db, password, messages, invit
     assert.ok(!html.includes("Synthetic workspace 0"), "No tenant projection serialized before client access check");
     assert.match((await api("/workspaces", undefined, headers(owner))).headers.get("content-security-policy"), /nonce-/);
   });
-  await t.test("workspace creation enforces MFA, origin, identity and validation, and atomically replays one command", async () => {
+  await t.test("workspace creation enforces origin, identity and validation, and atomically replays one command", async () => {
     const draft = { name: "Concurrent creation fixture", timezone: "Asia/Kolkata" };
     const key = randomUUID(), base = { ...headers(owner), "Idempotency-Key": key, "X-RenewRelay-Identity": owner.id };
     assert.equal((await api("/workspace-setup")).headers.get("location"), "/login");
-    assert.equal((await api("/workspace-setup", undefined, headers(member))).headers.get("location"), "/setup-authenticator");
+    assert.equal((await api("/workspace-setup", undefined, headers(member))).status, 200);
     assert.equal((await api("/workspace-setup", undefined, headers(owner))).status, 200);
-    assert.equal((await api("/api/v1/workspaces", draft, { ...headers(member), "Idempotency-Key": randomUUID() })).status, 403);
     assert.equal((await api("/api/v1/workspaces", draft, { ...base, Origin: "https://untrusted.invalid" })).status, 403);
     assert.equal((await api("/api/v1/workspaces", draft, { ...base, "X-RenewRelay-Identity": member.id })).status, 401);
     assert.equal((await api("/api/v1/workspaces", { ...draft, name: " " }, base)).status, 400);
@@ -193,7 +186,7 @@ export async function workspaceScenarios(t, { api, db, password, messages, invit
     await db.workspaceBilling.update({ where: { workspaceId: ids[0] }, data: { trialEndsAt: new Date(Date.now() - 1000) } });
     assert.equal((await api(`/api/v1/workspaces/${ids[0]}`, undefined, headers(member))).status, 200, "read-only subscription must retain reads");
   });
-  await t.test("removed/deleting memberships, admin MFA and expired sessions cannot be bypassed by selection", async () => {
+  await t.test("removed/deleting memberships, expired sessions cannot be bypassed by selection", async () => {
     await db.membership.update({ where: { workspaceId_userId: { workspaceId: ids[0], userId: member.id } }, data: { removedAt: new Date() } });
     assert.equal((await api(`/api/v1/workspaces/${ids[0]}`, undefined, headers(member))).status, 404);
     assert.equal((await api(`/api/v1/workspaces/${ids[0]}/clients`, undefined, headers(member))).status, 404);
@@ -202,9 +195,9 @@ export async function workspaceScenarios(t, { api, db, password, messages, invit
     await db.workspaceBilling.update({ where: { workspaceId: ids[1] }, data: { deletionRequestedAt: new Date() } });
     assert.equal((await api(`/api/v1/workspaces/${ids[1]}`, undefined, headers(member))).status, 410);
     await db.membership.update({ where: { workspaceId_userId: { workspaceId: ids[1], userId: member.id } }, data: { role: "admin" } });
-    assert.equal((await api("/api/v1/workspaces", undefined, headers(member))).status, 403);
+    assert.equal((await api("/api/v1/workspaces", undefined, headers(member))).status, 200);
     const denied = await api(`/api/v1/workspaces/${ids[1]}`, undefined, headers(member));
-    assert.equal((await denied.json()).error.code, "mfa_required");
+    assert.equal((await denied.json()).error.code, "workspace_deleting");
     await api("/api/auth/sign-out", {}, headers(member));
     assert.equal((await api("/api/v1/workspaces", undefined, headers(member))).status, 401);
     assert.equal((await api(`/workspaces/${ids[1]}`, undefined, headers(member))).headers.get("location"), "/login");

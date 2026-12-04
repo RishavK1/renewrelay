@@ -8,7 +8,6 @@ const clientPage = z.object({ items: z.array(clientView).max(100), nextCursor: u
 export type ClientPage = z.infer<typeof clientPage>;
 const texts: Record<string, string> = {
   unauthenticated: "Your session has ended or changed. Log in again.",
-  mfa_required: "Verify your authenticator before using administrator access.",
   email_unverified: "Verify your email address to continue.",
   not_found: "This workspace is no longer available to your account.",
   workspace_deleting: "This workspace is scheduled for deletion.",
@@ -74,7 +73,7 @@ export function clientCreateAction(userId: string, workspaceId: string): ClientC
       const error = z.object({ error: z.object({ code: z.string() }) }).safeParse(value);
       if (error.success && error.data.error.code === "idempotency_conflict") return { status: "error", code: "idempotency_conflict", message: "This request conflicts with an earlier attempt. Check the client list before starting again." };
       const rejected = await apiFailure(response, value);
-      const recovery = rejected.code === "unauthenticated" ? "/login" : rejected.code === "email_unverified" ? "/check-email" : rejected.code === "mfa_required" ? "/setup-authenticator" : undefined;
+      const recovery = rejected.code === "unauthenticated" ? "/login" : rejected.code === "email_unverified" ? "/check-email" : undefined;
       if (wasUncertain) return { ...unknown(), recovery, retryAfterSeconds: rejected.retryAfterSeconds };
       attempt = null;
       if (response.status === 400 && error.success && error.data.error.code === "invalid_request") return { status: "error", code: "invalid_request", message: "Check the client name.", fieldErrors: { name: ["Use a name of 1–120 characters."] } };

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { clientCreateAction, clientListAction } from "../apps/web/components/clients/client-action";
 const wid = "40000000-0000-4000-8000-000000000001", id = "50000000-0000-4000-8000-000000000001";
-const session = { user: { id: "one", emailVerified: true, twoFactorEnabled: false }, session: { userId: "one" } };
+const session = { user: { id: "one", emailVerified: true }, session: { userId: "one" } };
 const client = { id, name: "Synthetic client", version: 1, archivedAt: null };
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 test("client list binds workspace/identity and rejects unsafe pages or session changes", async t => {

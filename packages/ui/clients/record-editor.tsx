@@ -27,7 +27,7 @@ export function ClientRecordEditor({ open, target, canWrite, action, onClose, on
   const form = useRef<HTMLFormElement>(null);
   const request = useRef<AbortController | null>(null);
   const returnTarget = useRef<HTMLElement | null>(null);
-  const blocked = !canWrite || !!failure && ["stale_version", "idempotency_conflict", "workspace_read_only", "archived", "forbidden", "unauthenticated", "mfa_required", "email_unverified", "workspace_deleting", "not_found"].includes(failure.code);
+  const blocked = !canWrite || !!failure && ["stale_version", "idempotency_conflict", "workspace_read_only", "archived", "forbidden", "unauthenticated", "email_unverified", "workspace_deleting", "not_found"].includes(failure.code);
   const locked = pending || !!retryCommand || blocked;
   function focus(field: string) { (form.current?.elements.namedItem(field) as HTMLElement | null)?.focus(); }
   function close() { if (!request.current && !retryCommand) dialog.current?.close(); }

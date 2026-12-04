@@ -61,6 +61,13 @@ function updateCycle(tx: Transaction, cycle: RenewalCycle, data: import("../../d
   });
 }
 
+function cancelCycleReminders(tx: Transaction, workspaceId: string, cycleId: string) {
+  return tx.internalNotification.updateMany({
+    where: { workspaceId, cycleId, status: { in: ["pending", "leased"] } },
+    data: { status: "canceled", messageCiphertext: null, leaseToken: null, leaseUntil: null },
+  });
+}
+
 export function reviseSchedule(db: PrismaClient, cmd: Command, workspaceId: string, id: string,
   input: z.infer<typeof contracts.editCycle>) {
   return renewalWrite(db, cmd, workspaceId, async (tx) => {
@@ -151,6 +158,7 @@ export function completeRenewal(db: PrismaClient, cmd: Command, workspaceId: str
     if (input.next && (input.next.expiryOn <= dateText(cycle.expiryOn) || input.next.expiryOn <= input.performedOn)) {
       invalidTransition("The successor must expire after this term and the recorded action date.");
     }
+    await cancelCycleReminders(tx, workspaceId, id);
     const updated = await updateCycle(tx, cycle, {
       state: input.outcome, closedAt: new Date(), performedOn: sqlDate(input.performedOn),
       providerReference: input.providerReference, outcomeNote: input.note,
@@ -185,6 +193,7 @@ export function updateBlocker(db: PrismaClient, cmd: Command, workspaceId: strin
 
 async function withdraw(tx: Transaction, cmd: Command, cycle: RenewalCycle, reason: string) {
   await revokeDecisions(tx, cycle.workspaceId, cycle.id);
+  await cancelCycleReminders(tx, cycle.workspaceId, cycle.id);
   const result = await updateCycle(tx, cycle, { state: "withdrawn", closedAt: new Date(), outcomeNote: reason, blockedReason: null });
   await audit(tx, cmd, cycle.workspaceId, "cycle.withdrawn", cycle.id, { reason });
   return result;
@@ -258,6 +267,14 @@ export function archiveRenewal(db: PrismaClient, cmd: Command, workspaceId: stri
     const updated = await tx.renewalItem.update({
       where: { workspaceId_id: { workspaceId, id } }, data: { archivedAt: new Date(), version: { increment: 1 } },
     });
+    // Include historical cycles: reminders may predate the current worker rollout.
+    await tx.$executeRaw`
+      UPDATE internal_notifications SET status = 'canceled', "messageCiphertext" = NULL,
+        "leaseToken" = NULL, "leaseUntil" = NULL
+      WHERE "workspaceId" = ${workspaceId}::uuid AND status IN ('pending','leased')
+        AND "cycleId" IN (SELECT id FROM renewal_cycles
+          WHERE "workspaceId" = ${workspaceId}::uuid AND "itemId" = ${id}::uuid)
+    `;
     await audit(tx, cmd, workspaceId, "item.archived", id);
     return itemView(updated);
   });

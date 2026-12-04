@@ -4,7 +4,7 @@ import { workspaceAction } from "../apps/web/components/workspace/workspace-acti
 const id = "40000000-0000-4000-8000-000000000001";
 const other = "40000000-0000-4000-8000-000000000002";
 const row = { id, name: "Synthetic agency", timezone: "Asia/Kolkata", role: "member", version: 1 };
-const session = { user: { id: "account-one", emailVerified: true, twoFactorEnabled: false }, session: { userId: "account-one" } };
+const session = { user: { id: "account-one", emailVerified: true }, session: { userId: "account-one" } };
 const json = (value: unknown, status = 200, headers = {}) => new Response(JSON.stringify(value), { status, headers });
 
 test("workspace reads require identity continuity and validated projections/cursors", async t => {
@@ -33,9 +33,9 @@ test("workspace reads require identity continuity and validated projections/curs
   }
   responses = [json(session), json({ data: { ...row, id: other } }), json(session)];
   assert.equal((await action({ operation: "open", workspaceId: id }, signal)).status, "error");
-  responses = [json(session), json({ error: { code: "mfa_required", message: "private" } }, 403), json(session)];
-  const mfa = await action({ operation: "list", limit: 25 }, signal);
-  assert.equal(mfa.status === "error" && mfa.code, "mfa_required"); assert.ok(!JSON.stringify(mfa).includes("private"));
+  responses = [json(session), json({ error: { code: "reauthentication_required", message: "private" } }, 403), json(session)];
+  const denied = await action({ operation: "list", limit: 25 }, signal);
+  assert.equal(denied.status, "error"); assert.ok(!JSON.stringify(denied).includes("private"));
   responses = [json(session), json({ error: { code: "toString" } }, 500), json(session)];
   assert.equal((await action({ operation: "list", limit: 25 }, signal)).status, "error");
   responses = [json(session), json({}, 429, { "Retry-After": "19" }), json(session)];

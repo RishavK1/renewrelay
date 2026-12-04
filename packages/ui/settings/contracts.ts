@@ -27,7 +27,7 @@ export type SettingsResult = DecisionFailure
   | { status: "success"; operation: "cancel"; state: "scheduled" | "processing" }
   | { status: "success"; operation: "delete"; purgeAfter: string }
   | { status: "success"; operation: "restore"; recovered: true };
-/** Adapter binds workspace, Origin/session/MFA and stable idempotency receipts.
+/** Adapter binds workspace, Origin/session and stable idempotency receipts.
  * Refetch billing after lifecycle changes; never infer access from checkout state.
  * Preview tokens remain opaque. No service calls are made by UI components. */
 export type SettingsAction = (command: SettingsCommand, signal: AbortSignal) => Promise<SettingsResult>;

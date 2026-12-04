@@ -16,4 +16,4 @@ export function deliveryStatus(status: string): { label: string; tone: "neutral"
     default: return { label: "Other recorded status", tone: "neutral", description: "This status is not recognized here. Review its recorded value; no outcome is inferred." };
   }
 }
-export function trackingAccessFailure(code: string) { return ["unauthenticated", "email_unverified", "mfa_required", "forbidden", "not_found", "workspace_deleting"].includes(code); }
+export function trackingAccessFailure(code: string) { return ["unauthenticated", "email_unverified", "forbidden", "not_found", "workspace_deleting"].includes(code); }

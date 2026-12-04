@@ -9,7 +9,7 @@ import type { WorkspaceView } from "../../../../packages/ui/workspace/contracts"
 import { workspaceAction } from "../workspace/workspace-action";
 import { clientDetailReads, clientRecordAction, type ContactPage } from "./record-action";
 type Failure = Extract<ClientRecordResult, { status: "error" }>;
-export function ClientDetailScreen({ identity, workspaceId, clientId }: { identity: { id: string; mfaEnabled: boolean }; workspaceId: string; clientId: string }) {
+export function ClientDetailScreen({ identity, workspaceId, clientId }: { identity: { id: string; }; workspaceId: string; clientId: string }) {
   const actions = useMemo(() => ({ workspace: workspaceAction(identity.id), reads: clientDetailReads(identity.id, workspaceId, clientId), edit: clientRecordAction(identity.id, workspaceId), archive: clientRecordAction(identity.id, workspaceId) }), [identity.id, workspaceId, clientId]);
   const [workspace, setWorkspace] = useState<WorkspaceView | null>(null), [client, setClient] = useState<ClientView | null>(null), [contacts, setContacts] = useState<ContactPage | null>(null);
   const [visible, setVisible] = useState(false), [busy, setBusy] = useState(false), [failure, setFailure] = useState<Failure | null>(null);
@@ -44,7 +44,7 @@ export function ClientDetailScreen({ identity, workspaceId, clientId }: { identi
   useEffect(() => { if (!remaining) return; const timer = window.setInterval(() => setRemaining(Math.max(0, Math.ceil((retryAt.current - Date.now()) / 1000))), 1000); return () => window.clearInterval(timer); }, [remaining]);
   const save: ClientRecordAction = async (command, signal) => { const result = await actions.edit(command, signal); if (result.status === "error" && result.code === "workspace_read_only") setReadOnly(true); return result; };
   const archiveAction: ClientRecordAction = async (command, signal) => { const result = await actions.archive(command, signal); if (result.status === "error" && result.code === "workspace_read_only") setReadOnly(true); return result; };
-  const recovery = failure?.code === "unauthenticated" ? "/login" : failure?.code === "email_unverified" ? "/check-email" : failure?.code === "mfa_required" ? identity.mfaEnabled ? "/two-factor" : "/setup-authenticator" : null;
+  const recovery = failure?.code === "unauthenticated" ? "/login" : failure?.code === "email_unverified" ? "/check-email" : null;
   const modal = !!editor || !!archive;
   function saved(message: string) { focusAfterLoad.current = true; setEditor(null); setArchive(null); setNotice(message); void load(); }
   return <div className="rr-workspace-app"><header className="rr-workspace-app__header"><a className="rr-dashboard__brand" href="/workspaces">RenewRelay</a><a className="rr-clients__outline-action" href="/account">Your account</a></header><main id="main-content" className="rr-workspace-app__main">

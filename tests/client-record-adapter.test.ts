@@ -3,7 +3,7 @@ import test from "node:test";
 import { clientDetailReads, clientRecordAction } from "../apps/web/components/clients/record-action";
 import type { ClientRecordCommand } from "../packages/ui/clients/contracts";
 const wid = "40000000-0000-4000-8000-000000000001", id = "50000000-0000-4000-8000-000000000001", cid = "60000000-0000-4000-8000-000000000001";
-const session = { user: { id: "one", emailVerified: true, twoFactorEnabled: false }, session: { userId: "one" } };
+const session = { user: { id: "one", emailVerified: true }, session: { userId: "one" } };
 const client = { id, name: "Client", version: 2, archivedAt: null };
 const contact = { ...client, id: cid, clientId: id, name: "Contact", email: "contact@example.test" };
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });

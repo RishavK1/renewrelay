@@ -29,7 +29,7 @@ test('public adapter rejects unbound sessions, cross-request reads and wrong res
  assert.equal((await publicDecisionSession('').read(signal)).status,'error');
 });
 test('staff request and resolution adapters preserve exact scoped paths and cycle versions',async t=>{
- const session={user:{id:'one',emailVerified:true,twoFactorEnabled:false},session:{userId:'one'}};let queue:Response[]=[];const writes:{path:string;init:RequestInit}[]=[];
+ const session={user:{id:'one',emailVerified:true},session:{userId:'one'}};let queue:Response[]=[];const writes:{path:string;init:RequestInit}[]=[];
  t.mock.method(globalThis,'fetch',async(path:string|URL|Request,init?:RequestInit)=>{if(init?.method==='POST')writes.push({path:String(path),init});const r=queue.shift();assert.ok(r);return r;});
  const actions=decisionStaffActions('one',wid,cycle,id),input={contactId:other,expectedVersion:2};
  queue=[json(session),json({data:{requestId:id,revision:1,version:2,queued:true}}),json(session)];assert.equal((await actions.issue(input,signal)).status,'error');

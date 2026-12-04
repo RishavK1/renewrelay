@@ -4,7 +4,7 @@ const ignored = new Set(["node_modules", ".next", "generated", ".git", "release"
 async function files(dir) {
   return (await Promise.all((await readdir(dir, { withFileTypes: true })).filter(e => !ignored.has(e.name) && (!e.name.startsWith(".env") || e.name === ".env.example")).map(async e => e.isDirectory() ? files(`${dir}/${e.name}`) : [`${dir}/${e.name}`]))).flat();
 }
-const patterns = [/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/, /\bAKIA[0-9A-Z]{16}\b/, /\brzp_live_[A-Za-z0-9]{14,}\b/, /\bre_[A-Za-z0-9]{24,}\b/, /\bgh[pousr]_[A-Za-z0-9]{30,}\b/];
+const patterns = [/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/, /\bAKIA[0-9A-Z]{16}\b/, /\brzp_live_[A-Za-z0-9]{14,}\b/, /\bre_[A-Za-z0-9]{24,}\b/, /\bgh[pousr]_[A-Za-z0-9]{30,}\b/, /\bsbp_[a-f0-9]{40}\b/, /\bsb_secret_[A-Za-z0-9_-]{20,}\b/, /\bGOCSPX-[A-Za-z0-9_-]{20,}\b/];
 const scan = text => patterns.some(p => p.test(text));
 let failures = 0;
 for (const path of await files(".")) {

@@ -25,15 +25,11 @@ export function listWorkspaces(db: PrismaClient, actor: Actor, page: Page) {
       orderBy: { workspaceId: "asc" },
       take: limit + 1,
     });
-    if (!actor.mfaVerified && memberships.some(member => member.role !== "member")) {
-      throw new DomainError(403, "mfa_required", "Verify two-factor authentication for administrator access.");
-    }
     return pageResult(memberships.map(({ workspace, role }) => workspaceView(workspace, role)), limit);
   });
 }
 
 export function createWorkspace(db: PrismaClient, cmd: Command, input: { name: string; timezone: string }) {
-  if (!cmd.actor.mfaVerified) throw new DomainError(403, "mfa_required", "Verify two-factor authentication before creating a workspace.");
   return db.$transaction(async (tx) => {
     await setActor(tx, cmd.actor.id);
     const result = await once(tx, cmd, "", async () => {

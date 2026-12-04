@@ -49,7 +49,7 @@ export function FollowThroughForm({ mode, record, response, canWrite, today, act
   const state = useDecisionAction(action);
   const eligible = mode === "resolve-question" ? response?.choice === "question" && !response.resolution : mode === "clear-blocker" ? !cycle.closedAt && cycle.state === "ready" && !!cycle.blockedReason && record.allowedActions.includes("blocker") : mode === "billing" ? ["renewed", "cancelled"].includes(cycle.state) && cycle.payer === "agency" && cycle.rebillable && record.allowedActions.includes("billing") : !cycle.closedAt && cycle.state === "ready" && !cycle.blockedReason && !!cycle.intendedAction && record.allowedActions.includes("complete");
   const conflict = !!reviewed && reviewed.input.expectedVersion !== cycle.version && !state.frozen;
-  const rejected = !!state.failure && ["stale_version", "invalid_transition", "question_resolved", "not_found", "forbidden", "unauthenticated", "mfa_required", "workspace_read_only", "workspace_deleting", "idempotency_conflict"].includes(state.failure.code);
+  const rejected = !!state.failure && ["stale_version", "invalid_transition", "question_resolved", "not_found", "forbidden", "unauthenticated", "workspace_read_only", "workspace_deleting", "idempotency_conflict"].includes(state.failure.code);
   const locked = state.pending || !!state.frozen;
   const forbidden = !canWrite || !eligible || rejected;
   const needsNext = mode === "complete" && cycle.intendedAction === "renew" && item.recurrence !== "once";

@@ -10,6 +10,6 @@ export type FollowThroughCommand =
   | { operation: "resolve-question"; responseId: string; input: z.infer<typeof resolveDecisionQuestion> };
 export type FollowThroughResult = { status: "success"; version: number; successorId?: string | null } | DecisionFailure;
 /** Bind to one authorized workspace/cycle. Adapter maps the actual API result,
- * refreshes cycle/response projections, and owns Origin/session/MFA, a stable
+ * refreshes cycle/response projections, and owns Origin/session, a stable
  * idempotency key for unchanged retries, and unknown-result reconciliation. */
 export type FollowThroughAction = (command: FollowThroughCommand, signal: AbortSignal) => Promise<FollowThroughResult>;

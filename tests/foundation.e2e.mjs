@@ -1,6 +1,6 @@
 import { batch5Scenarios } from "./batch5-scenarios.mjs";
 import { batch4Scenarios } from "./batch4-scenarios.mjs";
-import { enrollMfa, completeMfaLogin } from "./mfa-helpers.mjs";
+import { confirmVerifiedAccount, confirmPasswordLogin } from "./identity-helpers.mjs";
 import { dispatchScenarios } from "./dispatch-scenarios.mjs";
 import { billingAuditScenarios } from "./billing-audit-scenarios.mjs";
 import { workflowAuditScenarios } from "./workflow-audit-scenarios.mjs";
@@ -175,7 +175,7 @@ test("Foundation over HTTP with real PostgreSQL and local SMTP", { timeout: 180_
     messages.findLast((message) => message.to.includes(address) && search.test(message.text)),
   "expected local email");
 
-  async function user(label, mfa = true) {
+  async function user(label, confirm = true) {
     const email = `${label}-${stamp}@example.test`;
     const headers = { "x-renewrelay-test-client-ip": testIp() };
     const signUp = await api("/api/auth/sign-up/email", { method: "POST", headers, body: { name: label, email, password } });
@@ -193,7 +193,7 @@ test("Foundation over HTTP with real PostgreSQL and local SMTP", { timeout: 180_
     const data = await expect(login, 200);
     assert.equal(data.user.emailVerified, true);
     const person = { email, headers, id: data.user.id, cookie: sessionCookie(login) };
-    return mfa ? enrollMfa(api, expect, person, password) : person;
+    return confirm ? confirmVerifiedAccount(api, expect, person, password) : person;
   }
 
   await t.test("staff verification, session and direct-request protections", async () => {
@@ -432,7 +432,7 @@ test("Foundation over HTTP with real PostgreSQL and local SMTP", { timeout: 180_
     const response = await api("/api/auth/sign-in/email", {
       method: "POST", headers: staff.headers, body: { email: staff.email, password: "RenewRelay-Recovered-91@" },
     });
-    const verified = await completeMfaLogin(api, expect, response, staff);
+    const verified = await confirmPasswordLogin(api, expect, response, staff);
     await expect(await api(one, { cookie: sessionCookie(verified) }), 200);
   });
 });

@@ -16,7 +16,7 @@ const commands = z.discriminatedUnion("operation", [
 type Failure = Extract<ClientRecordResult, { status: "error" }>;
 const messages: Record<string, string> = {
   unauthenticated: "Your account session ended or changed. Log in again.",
-  email_unverified: "Verify your email address to continue.", mfa_required: "Verify your authenticator to continue.",
+  email_unverified: "Verify your email address to continue.",
   not_found: "This record is no longer available in this workspace.", forbidden: "Your account cannot change this record.",
   workspace_deleting: "This workspace is scheduled for deletion.", workspace_read_only: "This workspace currently permits reading only. Changes are unavailable.",
   archived: "This record is archived. Reload the latest details.", stale_version: "This record changed. Close this dialog and reload before trying again.",
@@ -34,7 +34,7 @@ async function responseFailure(response: Response, value: unknown): Promise<Fail
   }
   const envelope = z.object({ error: z.object({ code: z.string() }) }).safeParse(value);
   const code = response.status === 401 ? "unauthenticated" : envelope.success && Object.hasOwn(messages, envelope.data.error.code) ? envelope.data.error.code : "temporarily_unavailable";
-  return { ...recordFailure(code), recovery: code === "unauthenticated" ? "/login" : code === "mfa_required" ? "/setup-authenticator" : code === "email_unverified" ? "/check-email" : undefined };
+  return { ...recordFailure(code), recovery: code === "unauthenticated" ? "/login" : code === "email_unverified" ? "/check-email" : undefined };
 }
 export function clientDetailReads(userId: string, workspaceId: string, clientId: string) {
   const base = `/api/v1/workspaces/${workspaceId}/clients/${clientId}`;

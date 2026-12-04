@@ -10,6 +10,12 @@
 .rr-auth__heading h1 { margin: 0 0 12px; font-size: clamp(30px, 2.8vw, 36px); line-height: 1.15; letter-spacing: -.045em; font-weight: 700; outline: none; }
 .rr-auth__heading p { color: #526171; line-height: 1.7; font-size: 16px; margin: 0; }
 .rr-auth__form { display: flex; flex-direction: column; gap: 24px; }
+.rr-auth__provider { margin-bottom: 24px; }
+.rr-auth__provider .rr-auth__provider-button { background: #fff; color: #071a31; border-color: #d8dfe5; }
+.rr-auth__provider .rr-auth__provider-button:hover:not(:disabled) { background: #edf5fc; }
+.rr-auth__provider .rr-auth__notice { margin-top: 16px; }
+.rr-auth__provider-divider { display: flex; align-items: center; gap: 16px; margin: 20px 0 0; color: #526171; font-size: 13px; }
+.rr-auth__provider-divider::before,.rr-auth__provider-divider::after { content: ''; height: 1px; flex: 1; background: #d8dfe5; }
 .rr-auth__field { min-width: 0; }
 .rr-auth__label-row { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 9px; font-size: 14px; line-height: 1.5; }
 .rr-auth__label-row label { font-weight: 650; }

@@ -57,22 +57,21 @@ export function pagination(request: Request) {
 }
 
 async function actor(request: Request): Promise<Actor> {
+  // Rejected and anonymous requests must also consume a shared budget before
+  // live provider verification or private identity database reads.
+  await limitRequest(request, "identity");
   const session = await runtime().auth.api.getSession({
     headers: request.headers,
     query: { disableCookieCache: true },
   });
   if (!session) throw new DomainError(401, "unauthenticated", "Sign in to continue.");
   if (!session.user.emailVerified) throw new DomainError(403, "email_unverified", "Verify your email to continue.");
-  if (session.user.twoFactorEnabled && !session.session.mfaVerifiedAt) {
-    throw new DomainError(403, "mfa_required", "Verify two-factor authentication for this session.");
-  }
   // Bind reads and writes to the page's identity without trusting a client actor.
   const expectedIdentity = request.headers.get("X-RenewRelay-Identity");
   if (expectedIdentity !== null && expectedIdentity !== session.user.id) {
     throw new DomainError(401, "unauthenticated", "Your account session changed. Sign in again.");
   }
-  return { id: session.user.id, email: session.user.email.toLowerCase(), authenticatedAt: session.session.createdAt,
-    mfaVerified: !!session.user.twoFactorEnabled && !!session.session.mfaVerifiedAt };
+  return { id: session.user.id, email: session.user.email.toLowerCase(), authenticatedAt: session.session.createdAt };
 }
 
 async function readBody(request: Request, maxBytes: number, format = "json") {

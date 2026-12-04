@@ -35,7 +35,8 @@ export const signupAction: AuthAction = async (command, signal) => {
 };
 
 export async function verifyEmail(token: string): Promise<AuthResult> {
-  const response = await fetch(`/api/auth/verify-email?${new URLSearchParams({ token })}`, {
+  const response = await fetch("/api/auth/verify-email", {
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token}),
     credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) return response.status === 429 || response.status >= 500 ? failure(response)

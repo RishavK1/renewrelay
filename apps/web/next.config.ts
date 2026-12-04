@@ -6,7 +6,7 @@ const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   poweredByHeader: false,
   devIndicators: false,
-  logging: { incomingRequests: { ignore: [/\/api\/auth\//, /\/d(?:\/|$)/] } },
+  logging: { incomingRequests: { ignore: [/\/api\/auth\//, /\/auth\/callback/, /\/d(?:\/|$)/] } },
   serverExternalPackages: ["nodemailer", "pg", "@prisma/client", "@prisma/adapter-pg"],
   async headers() {
     return [{

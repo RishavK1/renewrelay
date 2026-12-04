@@ -18,7 +18,7 @@ export type TeamResult =
   | { status: "success"; operation: "remove"; userId: string; removed: true }
   | { status: "success"; operation: "transfer"; workspaceId: string; ownerId: string; version: number }
   | DecisionFailure;
-/** Bound authorized workspace. Adapter owns Origin/session/MFA, error envelopes,
+/** Bound authorized workspace. Adapter owns Origin/session, error envelopes,
  * stable idempotency keys, authoritative versions/refetch and unknown receipts.
  * Removal input:null means absent body. Revoke sends no body. No API calls here. */
 export type TeamAction = (command: TeamCommand, signal: AbortSignal) => Promise<TeamResult>;

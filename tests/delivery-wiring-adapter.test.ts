@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {trackingActions,resendAction} from '../apps/web/components/tracking/tracking-action';
 const wid='10000000-0000-4000-8000-000000000001',cycle='20000000-0000-4000-8000-000000000001',requestId='30000000-0000-4000-8000-000000000001',id='40000000-0000-4000-8000-000000000001';
-const session={user:{id:'one',emailVerified:true,twoFactorEnabled:false},session:{userId:'one'}},signal=new AbortController().signal,json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status});
+const session={user:{id:'one',emailVerified:true},session:{userId:'one'}},signal=new AbortController().signal,json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status});
 const summary={requestId,cycleId:cycle,revision:2,recipientEmail:'synthetic@example.test',service:'Hosting',currency:'INR',amountMinor:0,term:'Annual',respondBy:'2027-01-01',timezone:'Asia/Kolkata',customerNote:null,createdAt:'2026-12-02T10:00:00.000Z',deadlineAt:'2027-01-01T18:30:00.000Z',cycleVersion:4,canResend:true,unavailableReason:null};
 test('tracking reads enforce identity, request scope, related cycle association and bounded cursor pages',async t=>{
  let queue:Response[]=[];const paths:string[]=[];t.mock.method(globalThis,'fetch',async(path:string|URL|Request)=>{paths.push(String(path));const result=queue.shift();assert.ok(result);return result;});const reads=trackingActions('one',wid);

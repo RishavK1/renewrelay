@@ -2,7 +2,7 @@ import type { ScheduleInput, CreateRenewal } from "../../contracts/renewals";
 
 export type RenewalCreateResult =
   | { status: "success"; item: { id: string; clientId: string; service: string; provider: string; recurrence: CreateRenewal["recurrence"]; operatorId: string; version: number }; cycle: { id: string; itemId: string; state: "open" | "draft"; version: number } }
-  | { status: "error"; code: string; message: string; fieldErrors?: Record<string, string[]>; retryAfterSeconds?: number; recovery?: "/login" | "/check-email" | "/two-factor" };
+  | { status: "error"; code: string; message: string; fieldErrors?: Record<string, string[]>; retryAfterSeconds?: number; recovery?: "/login" | "/check-email" };
 /** Workspace-scoped adapter owns credentials, stable request key and envelope. */
 export type RenewalCreateAction = (input: CreateRenewal, signal: AbortSignal) => Promise<RenewalCreateResult>;
 export type OperatorOption = { userId: string; label: string; removedAt: string | null };

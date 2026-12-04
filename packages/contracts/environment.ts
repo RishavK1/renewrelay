@@ -1,9 +1,11 @@
 import { z } from "zod";
-const database = (role: string) => z.url().refine(value => {
-  const url = new URL(value);
-  return ["postgres:", "postgresql:"].includes(url.protocol) && decodeURIComponent(url.username) === role;
-}, "Use the separately provisioned runtime role.");
+import { databaseRoleMatches, supabaseConnectionMatches } from "./database-connection";
+const database = (role: string) => z.url().refine(value => databaseRoleMatches(value, role), "Use the separately provisioned runtime role.");
 const common = z.object({
+  SUPABASE_PROJECT_REF: z.string().regex(/^[a-z]{20}$/).optional(),
+  SUPABASE_URL: z.url().optional(),
+  SUPABASE_PUBLISHABLE_KEY: z.string().startsWith("sb_publishable_").optional(),
+  SUPABASE_GOOGLE_ENABLED: z.enum(["true", "false"]).default("false"),
   RENEWRELAY_ENV: z.enum(["local", "staging", "production"]).default("local"),
   BETTER_AUTH_URL: z.url().refine(value => { const url = new URL(value); return url.href === url.origin + "/" &&
     (url.protocol === "https:" || url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)); }),
@@ -31,6 +33,12 @@ function read<S extends z.ZodType>(schema: S, input: Record<string, string | und
   const parsed = schema.safeParse(input);
   if (!parsed.success) throw new Error("Invalid server configuration: " + parsed.error.issues.map(issue => issue.path.join(".")).join(", "));
   const config = parsed.data as z.infer<typeof common>;
+  for (const [key, role] of [["DATABASE_URL", "renewrelay_app"], ["AUTH_DATABASE_URL", "renewrelay_auth"], ["WORKER_DATABASE_URL", "renewrelay_worker"]] as const) {
+    const value = input[key];
+    if (value && !supabaseConnectionMatches(value, role, config.SUPABASE_PROJECT_REF)) {
+      throw new Error("Invalid hosted database configuration: " + key);
+    }
+  }
   if (config.RAZORPAY_BILLING_ENABLED === "true" && (!config.RAZORPAY_KEY_ID || !config.RAZORPAY_KEY_SECRET || !config.RAZORPAY_PLAN_ID || !config.RAZORPAY_WEBHOOK_SECRET)) {
     throw new Error("Enabled billing requires provider configuration and webhook verification.");
   }

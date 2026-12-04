@@ -9,7 +9,6 @@ export const workspacePage = z.object({ items: z.array(workspaceView).max(100), 
 const messages: Record<string, string> = {
   unauthenticated: "Your session has ended or changed. Log in again to continue.",
   email_unverified: "Verify your email address to continue.",
-  mfa_required: "Set up and verify your authenticator before using administrator access.",
   forbidden: "Your account cannot open this workspace.",
   not_found: "This workspace is no longer available to your account. Refresh your workspaces.",
   workspace_deleting: "This workspace is scheduled for deletion and cannot be opened here.",

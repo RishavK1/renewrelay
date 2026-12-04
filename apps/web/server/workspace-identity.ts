@@ -4,6 +4,6 @@ import { currentAuthSession, sessionDestination } from "./auth-session";
 export async function workspaceIdentity() {
   const session = await currentAuthSession();
   const destination = sessionDestination(session);
-  if (!session || destination !== "/auth-complete") redirect(destination);
-  return { id: session.user.id, mfaEnabled: !!session.user.twoFactorEnabled };
+  if (!session || destination !== "/workspaces") redirect(destination);
+  return { id: session.user.id };
 }

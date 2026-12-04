@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
-import { enrollMfa, authCookies, totp } from "./mfa-helpers.mjs";
+import { authCookies } from "./identity-helpers.mjs";
 import { hashPassword as legacyHash } from "better-auth/crypto";
 import { InviteCredentials } from "../packages/domain/invite-credentials.ts";
 import { consumeRate } from "../packages/domain/rate-limits.ts";
@@ -34,72 +34,22 @@ export async function batch4Scenarios(t, { api, expect, second, owner, staff, ad
   }
   const publicPost = (route, body, headers = {}) => api("/api/v1/decisions/" + route, { method: "POST", body, headers });
 
-  await t.test("batch4 MFA enforcement, backup recovery, session revocation and legacy password upgrade", async () => {
-    let person = await createUser("mfa-" + randomUUID(), false);
-    await expect(await api("/api/v1/workspaces", { method: "POST", cookie: person.cookie, body: { name: "Denied without MFA", timezone: "UTC" } }), 403, "mfa_required");
-    const originalCookie = person.cookie;
-    const otherLogin = await api("/api/auth/sign-in/email", { method: "POST", headers: person.headers, body: { email: person.email, password } });
-    await expect(otherLogin, 200);
-    const oldUnverified = authCookies(otherLogin);
-    person = await enrollMfa(api, expect, person, password);
-    await expect(await api("/api/v1/account/sessions", { cookie: originalCookie }), 401);
-    await expect(await api("/api/v1/account/sessions", { cookie: oldUnverified }), 403, "mfa_required");
-    await expect(await api("/api/auth/two-factor/disable", { method: "POST", cookie: person.cookie, body: { password } }), 404, "not_found");
-    await adminDb.account.updateMany({ where: { userId: person.id, providerId: "credential" }, data: { password: await legacyHash(password) } });
-    async function login() {
-      const response = await api("/api/auth/sign-in/email", { method: "POST", headers: person.headers, body: { email: person.email, password } });
-      assert.equal((await expect(response, 200)).twoFactorRedirect, true);
-      return authCookies(response);
-    }
-    person.headers = { ...person.headers, "x-renewrelay-test-client-ip": "198.51.100.92" };
-    let pendingCookie = await login();
-    const account = await adminDb.account.findFirstOrThrow({ where: { userId: person.id, providerId: "credential" } });
-    assert.ok(account.password.startsWith("rr-scrypt-v1$"));
-    await expect(await api("/api/v1/workspaces", { cookie: pendingCookie }), 401);
-    const correct = await totp(person.totpSecret);
-    await expect(await api("/api/auth/two-factor/verify-totp", { method: "POST", cookie: pendingCookie,
-      headers: person.headers, body: { code: correct === "000000" ? "999999" : "000000" } }), 401);
-    const recovered = await api("/api/auth/two-factor/verify-backup-code", { method: "POST", cookie: pendingCookie,
-      headers: person.headers, body: { code: person.backupCodes[0] } });
-    await expect(recovered, 200);
-    const recoveryCookie = authCookies(recovered);
-    const sessions = await expect(await api("/api/v1/account/sessions", { cookie: recoveryCookie }), 200);
-    assert.ok(sessions.items.length >= 2);
-    assert.ok(sessions.items.every(session => !Object.hasOwn(session, "token")));
-    assert.ok(sessions.items.some(session => !session.mfaVerifiedAt));
-    pendingCookie = await login();
-    await expect(await api("/api/auth/two-factor/verify-backup-code", { method: "POST", cookie: pendingCookie,
-      headers: person.headers, body: { code: person.backupCodes[0] } }), 401);
-    const verified = await api("/api/auth/two-factor/verify-totp", { method: "POST", cookie: pendingCookie, headers: person.headers, body: { code: await totp(person.totpSecret) } });
-    await expect(verified, 200);
-    const freshCookie = authCookies(verified);
-    const uri = await expect(await api("/api/auth/two-factor/get-totp-uri", { method: "POST", cookie: freshCookie, headers: person.headers, body: { password } }), 200);
-    assert.equal(typeof uri.totpURI, "string");
-    const regenerated = await expect(await api("/api/auth/two-factor/generate-backup-codes", { method: "POST", cookie: freshCookie, headers: person.headers, body: { password } }), 200);
-    assert.ok(regenerated.backupCodes.length > 0);
-    const prior = await expect(await api("/api/auth/get-session", { cookie: person.cookie }), 200);
-    const revokeKey = randomUUID();
-    const revoked = await expect(await api("/api/v1/account/sessions/revoke", { method: "POST", cookie: freshCookie, key: revokeKey, body: { sessionId: prior.session.id } }), 200);
-    assert.deepEqual(await expect(await api("/api/v1/account/sessions/revoke", { method: "POST", cookie: freshCookie, key: revokeKey, body: { sessionId: prior.session.id } }), 200), revoked);
-    await expect(await api("/api/v1/account/sessions", { cookie: person.cookie }), 401);
-    const otherSession = await adminDb.session.findFirstOrThrow({ where: { userId: second.id } });
-    assert.equal((await expect(await api("/api/v1/account/sessions/revoke", { method: "POST", cookie: freshCookie, body: { sessionId: otherSession.id } }), 200)).revoked, 0);
-    const unmanaged = await adminDb.session.create({ data: { id: randomUUID(), userId: person.id, token: randomUUID(), expiresAt: new Date(Date.now() + 86400_000) } });
-    // Revocation by ID never exposes or relies on a client-provided session token.
-    await expect(await api("/api/v1/account/sessions/revoke", { method: "POST", cookie: freshCookie, body: { sessionId: unmanaged.id } }), 200);
-    const profile = await expect(await api("/api/v1/account/export", { cookie: freshCookie }), 200);
-    assert.equal(profile.profile.id, person.id);
-    const security = await expect(await api("/api/v1/account/security-events", { cookie: freshCookie }), 200);
-    assert.ok(security.items.some(event => event.event === "mfa.recovered"));
-    assert.ok(security.items.some(event => event.event === "sessions.revoked"));
-    const eligibility = await expect(await api("/api/v1/account/deletion-preview", { cookie: freshCookie }), 200);
-    assert.equal(eligibility.eligible, true);
-    await expect(await api("/api/v1/account/deletion", { method: "POST", cookie: freshCookie,
-      body: { confirmEmail: person.email, password, confirm: true } }), 200);
-    assert.equal(await adminDb.user.count({ where: { id: person.id } }), 0);
-    assert.equal(await adminDb.twoFactor.count({ where: { userId: person.id } }), 0);
-    await expect(await api("/api/v1/account/export", { cookie: freshCookie }), 401);
-  });
+  await t.test("batch4 simple sign-in, session revocation and legacy password upgrade", async () => {
+ const person=await createUser("simple-"+randomUUID(),false);
+ await adminDb.account.updateMany({where:{userId:person.id,providerId:"credential"},data:{password:await legacyHash(password)}});
+ const signed=await api("/api/auth/sign-in/email",{method:"POST",headers:person.headers,body:{email:person.email,password}});
+ await expect(signed,200);const freshCookie=authCookies(signed);
+ const account=await adminDb.account.findFirstOrThrow({where:{userId:person.id,providerId:"credential"}});assert.ok(account.password.startsWith("rr-scrypt-v1$"));
+ const original=await expect(await api("/api/auth/get-session",{cookie:person.cookie}),200);
+ const sessions=await expect(await api("/api/v1/account/sessions",{cookie:freshCookie}),200);assert.ok(sessions.items.length>=2);assert.ok(sessions.items.every(row=>!Object.hasOwn(row,"token")));
+ const key=randomUUID(),command={method:"POST",cookie:freshCookie,key,body:{sessionId:original.session.id}};
+ const result=await expect(await api("/api/v1/account/sessions/revoke",command),200);assert.equal(result.revoked,1);assert.deepEqual(await expect(await api("/api/v1/account/sessions/revoke",command),200),result);
+ await expect(await api("/api/v1/account/export",{cookie:person.cookie}),401);
+ const foreign=await adminDb.session.findFirstOrThrow({where:{userId:second.id}});assert.equal((await expect(await api("/api/v1/account/sessions/revoke",{method:"POST",cookie:freshCookie,body:{sessionId:foreign.id}}),200)).revoked,0);
+ const events=await expect(await api("/api/v1/account/security-events",{cookie:freshCookie}),200);assert.ok(events.items.some(row=>row.event==="sessions.revoked"));
+ await expect(await api("/api/v1/account/deletion",{method:"POST",cookie:freshCookie,body:{confirmEmail:person.email,password,confirm:true}}),200);assert.equal(await adminDb.user.count({where:{id:person.id}}),0);
+ await expect(await api("/api/v1/account/export",{cookie:freshCookie}),401);
+});
 
   await t.test("batch4 password reset tokens expire, consume once and return generic account responses", async () => {
     const person = await createUser("reset-" + randomUUID(), false);
@@ -149,6 +99,15 @@ export async function batch4Scenarios(t, { api, expect, second, owner, staff, ad
     const limited = await publicPost("preview", { token: "A".repeat(43) }, { "x-renewrelay-test-client-ip": "198.51.100.91", "x-forwarded-for": "203.0.113.2" });
     assert.ok(Number(limited.headers.get("retry-after")) > 0);
     await expect(limited, 429, "rate_limited");
+    // Authentication failures must not bypass the pre-identity budget. Cover
+    // reads, writes and raw imports, including spoofed forwarding headers.
+    await seed("ip/identity/198.51.100.92", 600);
+    const anonymousHeaders={"x-renewrelay-test-client-ip":"198.51.100.92","x-forwarded-for":"203.0.113.9"};
+    for(const [route,method,body] of [["/api/v1/workspaces","GET",undefined],["/api/v1/workspaces","POST",{name:"Rejected",timezone:"UTC"}],["/api/v1/workspaces/00000000-0000-4000-8000-000000000001/imports/preview","POST",{}]]){
+      const rejected=await api(route,{method,body,headers:anonymousHeaders});
+      assert.ok(Number(rejected.headers.get('retry-after'))>0);
+      await expect(rejected,429,"rate_limited");
+    }
     const space = await workspace("Tenant rate fixture");
     await adminDb.membership.create({ data: { workspaceId: space.id, userId: staff.id, email: staff.email, role: "member" } });
     await seed("tenant/write/" + space.id, 1200);

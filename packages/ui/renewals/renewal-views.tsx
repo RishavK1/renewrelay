@@ -83,7 +83,7 @@ export function RenewalDetails({ record, clientName, operatorName, preview = fal
       {record.allowedActions.includes("blocker") && <Link className="rr-clients__outline-action" href={`${recordHref}/blocker`}>Record provider blocker</Link>}
       {record.allowedActions.includes("withdraw") && <Link className="rr-clients__outline-action" href={`${recordHref}/withdraw`}>Withdraw cycle</Link>}
       {!item.archivedAt && <Link className="rr-clients__outline-action" href={`${recordHref}/archive`}>Archive item</Link>}
-    </nav></details>}<p className="rr-auth__hint">Client requests, provider operations and invoice creation are separate steps.</p></>}
+    </nav></details>}<p className="rr-auth__hint">Client requests, provider operations and invoice tracking are separate steps.</p></>}
     {canWrite && !connected && <details className="rr-organization__management"><summary>Manage record</summary><nav aria-label="Record management">
       {record.allowedActions.includes("revise") && <Link className="rr-clients__outline-action" href={`/renewals/${cycle.id}/edit`}>Edit details</Link>}
       {canAssign && <Link className="rr-clients__outline-action" href={`/renewals/${cycle.id}/assignment`}>Assignment & recurrence</Link>}

@@ -12,13 +12,12 @@ import { useClientPreview } from "../clients/client-preview-store";
 import { usePreviewOperators } from "../team/dashboard-preview-shell";
 import { previewRenewal } from "./renewal-fixtures";
 
-type Scenario = "normal" | "validation" | "connection" | "rate-limit" | "quota" | "read-only" | "session" | "mfa" | "invalid-operator" | "members-unavailable";
+type Scenario = "normal" | "validation" | "connection" | "rate-limit" | "quota" | "read-only" | "session" | "invalid-operator" | "members-unavailable";
 const options: { value: Scenario; label: string }[] = [
   { value: "normal", label: "Successful preview" }, { value: "validation", label: "Server field error" },
   { value: "connection", label: "Unconfirmed result" }, { value: "rate-limit", label: "Rate limit (10-second sample)" },
   { value: "quota", label: "Item limit reached" }, { value: "read-only", label: "Read-only workspace" },
-  { value: "session", label: "Expired session" }, { value: "mfa", label: "MFA required" },
-  { value: "invalid-operator", label: "Assigned member no longer active" }, { value: "members-unavailable", label: "No assignable members" },
+  { value: "session", label: "Expired session" }, { value: "invalid-operator", label: "Assigned member no longer active" }, { value: "members-unavailable", label: "No assignable members" },
 ];
 
 export function RenewalPreview({ initialClientId }: { initialClientId?: string }) {
@@ -43,8 +42,7 @@ export function RenewalPreview({ initialClientId }: { initialClientId?: string }
       case "quota": return { status: "error", code: "item_limit", message: "The workspace’s item allowance is in use. A workspace owner can review available capacity." };
       case "read-only": return { status: "error", code: "workspace_read_only", message: "This workspace currently permits reading and exporting only." };
       case "session": return { status: "error", code: "unauthenticated", message: "Log in again before creating a renewal.", recovery: "/login" };
-      case "mfa": return { status: "error", code: "mfa_required", message: "Verify your authenticator session to continue.", recovery: "/two-factor" };
-      case "invalid-operator": return { status: "error", code: "invalid_operator", message: "The assigned member is no longer active. Choose an active workspace member.", fieldErrors: { operatorId: ["Choose an active team member."] } };
+            case "invalid-operator": return { status: "error", code: "invalid_operator", message: "The assigned member is no longer active. Choose an active workspace member.", fieldErrors: { operatorId: ["Choose an active team member."] } };
       default: {
         const itemId = crypto.randomUUID();
         const record = previewRenewal(input, itemId, crypto.randomUUID(), team.workspace.timezone);

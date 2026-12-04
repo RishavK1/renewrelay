@@ -28,7 +28,7 @@ export function OrganizationForm({ mode, record, activeCycle, successor, success
   const canCorrectNext = !!successor && !successor.cycle.closedAt && successor.cycle.state === "open" && successorHasRequests === false;
   const needsAgreement = correctNext && !!successor?.cycle.noticeBy && (!noticeBy || noticeBy > successor.cycle.noticeBy);
   const eligible = mode === "assignment" ? !item.archivedAt && !!activeCycle : mode === "archive" ? !item.archivedAt && activeCycle !== undefined : mode === "withdraw" ? !cycle.closedAt && record.allowedActions.includes("withdraw") : !!cycle.closedAt && record.allowedActions.includes("correct");
-  const rejected = !!state.failure && ["stale_version", "invalid_transition", "forbidden", "not_found", "invalid_operator", "mfa_required", "unauthenticated", "workspace_read_only", "workspace_deleting", "idempotency_conflict"].includes(state.failure.code);
+  const rejected = !!state.failure && ["stale_version", "invalid_transition", "forbidden", "not_found", "invalid_operator", "unauthenticated", "workspace_read_only", "workspace_deleting", "idempotency_conflict"].includes(state.failure.code);
   const disabled = !canWrite || !eligible || rejected;
   const conflict = !!reviewed && (reviewed.input.expectedVersion !== version || reviewed.operation === "correct" && !!reviewed.input.successor && reviewed.input.successor.expectedVersion !== successor?.cycle.version || reviewed.operation === "archive" && (reviewedActive?.id !== activeCycle?.cycle.id || reviewedActive?.version !== activeCycle?.cycle.version)) && !state.frozen;
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [reviewed, saved]);

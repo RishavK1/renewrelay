@@ -9,8 +9,8 @@
       "authentication": "identity protocol",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
-        "success": "Better Auth protocol",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "success": "RenewRelay identity responses backed by Supabase Auth; provider credentials remain server-side",
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [],
       "pathParameters": [
@@ -20,12 +20,10 @@
         }
       ],
       "allowlistedPaths": [
-        "/api/auth/get-session",
-        "/api/auth/verify-email"
+        "/api/auth/get-session"
       ],
       "headers": [],
-      "dynamicGet": "/api/auth/reset-password/{token}: 16–128 URL-safe characters",
-      "contract": "Installed Better Auth 1.7.25 schema; allowlist and MFA adaptations in the linked route source. Listed paths are specific to this method; reset-link GET is the dynamic exception."
+      "contract": "Allowlisted Supabase-backed identity adapter. Verification and recovery use explicit purpose-bound POST bodies. Cookies are HttpOnly; access/refresh tokens are never returned in browser DTOs."
     },
     {
       "method": "POST",
@@ -34,8 +32,8 @@
       "authentication": "identity protocol",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
-        "success": "Better Auth protocol",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "success": "RenewRelay identity responses backed by Supabase Auth; provider credentials remain server-side",
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [],
       "pathParameters": [
@@ -49,30 +47,26 @@
         "/api/auth/reset-password",
         "/api/auth/send-verification-email",
         "/api/auth/sign-in/email",
+        "/api/auth/sign-in/google",
         "/api/auth/sign-out",
         "/api/auth/sign-up/email",
-        "/api/auth/two-factor/enable",
-        "/api/auth/two-factor/generate-backup-codes",
-        "/api/auth/two-factor/get-totp-uri",
-        "/api/auth/two-factor/verify-backup-code",
-        "/api/auth/two-factor/verify-totp"
+        "/api/auth/verify-email"
       ],
       "headers": [
         "Origin",
         "Content-Type: application/json"
       ],
-      "dynamicGet": "/api/auth/reset-password/{token}: 16–128 URL-safe characters",
-      "contract": "Installed Better Auth 1.7.25 schema; allowlist and MFA adaptations in the linked route source. Listed paths are specific to this method; reset-link GET is the dynamic exception."
+      "contract": "Allowlisted Supabase-backed identity adapter. Verification and recovery use explicit purpose-bound POST bodies. Cookies are HttpOnly; access/refresh tokens are never returned in browser DTOs."
     },
     {
       "method": "GET",
       "path": "/api/v1/account/context",
       "source": "apps/web/app/api/v1/account/context/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [],
       "pathParameters": []
@@ -85,7 +79,7 @@
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [],
       "pathParameters": [],
@@ -114,7 +108,7 @@
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [],
       "pathParameters": []
@@ -127,7 +121,7 @@
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "Empty provider acknowledgement",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [],
       "pathParameters": []
@@ -140,7 +134,7 @@
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "Empty provider acknowledgement",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [],
       "pathParameters": []
@@ -149,11 +143,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/billing/cancel",
       "source": "apps/web/app/api/v1/workspaces/[wid]/billing/cancel/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -186,11 +180,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/billing/catch-up",
       "source": "apps/web/app/api/v1/workspaces/[wid]/billing/catch-up/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -223,11 +217,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/billing/checkout",
       "source": "apps/web/app/api/v1/workspaces/[wid]/billing/checkout/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -260,11 +254,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/billing",
       "source": "apps/web/app/api/v1/workspaces/[wid]/billing/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -280,11 +274,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/clients/{client}/archive",
       "source": "apps/web/app/api/v1/workspaces/[wid]/clients/[client]/archive/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -332,11 +326,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/clients/{client}/contacts/{contact}/archive",
       "source": "apps/web/app/api/v1/workspaces/[wid]/clients/[client]/contacts/[contact]/archive/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -388,11 +382,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/clients/{client}/contacts/{contact}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/clients/[client]/contacts/[contact]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -418,11 +412,11 @@
       "method": "PATCH",
       "path": "/api/v1/workspaces/{wid}/clients/{client}/contacts/{contact}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/clients/[client]/contacts/[contact]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -487,11 +481,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/clients/{client}/contacts",
       "source": "apps/web/app/api/v1/workspaces/[wid]/clients/[client]/contacts/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -529,11 +523,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/clients/{client}/contacts",
       "source": "apps/web/app/api/v1/workspaces/[wid]/clients/[client]/contacts/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -588,11 +582,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/clients/{client}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/clients/[client]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -614,11 +608,11 @@
       "method": "PATCH",
       "path": "/api/v1/workspaces/{wid}/clients/{client}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/clients/[client]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -672,11 +666,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/clients",
       "source": "apps/web/app/api/v1/workspaces/[wid]/clients/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -710,11 +704,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/clients",
       "source": "apps/web/app/api/v1/workspaces/[wid]/clients/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -758,11 +752,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/activate",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/activate/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -810,11 +804,11 @@
       "method": "PATCH",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/billing",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/billing/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -876,11 +870,11 @@
       "method": "PATCH",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/blocker",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/blocker/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -938,11 +932,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/complete",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/complete/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1054,11 +1048,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/correct",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/correct/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1183,11 +1177,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/history",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/history/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1225,11 +1219,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/ready",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/ready/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1291,11 +1285,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/record-offline",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/record-offline/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1369,11 +1363,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/requests/{request}/resend",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/requests/[request]/resend/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1425,11 +1419,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/requests/{request}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/requests/[request]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1455,11 +1449,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/requests",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/requests/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1517,11 +1511,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/responses/{response}/resolve",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/responses/[response]/resolve/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1579,11 +1573,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/responses/{response}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/responses/[response]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1609,11 +1603,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/responses",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/responses/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1651,11 +1645,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1677,11 +1671,11 @@
       "method": "PATCH",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1838,11 +1832,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/cycles/{cycle}/withdraw",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/[cycle]/withdraw/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1896,11 +1890,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/cycles/billing-totals",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/billing-totals/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -1918,11 +1912,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/cycles",
       "source": "apps/web/app/api/v1/workspaces/[wid]/cycles/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2020,11 +2014,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/data-lifecycle",
       "source": "apps/web/app/api/v1/workspaces/[wid]/data-lifecycle/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -2040,11 +2034,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/deliveries",
       "source": "apps/web/app/api/v1/workspaces/[wid]/deliveries/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2078,11 +2072,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/exports/data",
       "source": "apps/web/app/api/v1/workspaces/[wid]/exports/data/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -2148,11 +2142,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/exports/renewals.csv",
       "source": "apps/web/app/api/v1/workspaces/[wid]/exports/renewals.csv/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "text/csv",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2249,11 +2243,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/imports/{batch}/commit",
       "source": "apps/web/app/api/v1/workspaces/[wid]/imports/[batch]/commit/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2304,11 +2298,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/imports/preview",
       "source": "apps/web/app/api/v1/workspaces/[wid]/imports/preview/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2334,11 +2328,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/imports/template",
       "source": "apps/web/app/api/v1/workspaces/[wid]/imports/template/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2355,11 +2349,11 @@
       "method": "DELETE",
       "path": "/api/v1/workspaces/{wid}/invites/{invite}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/invites/[invite]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2389,11 +2383,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/invites/{invite}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/invites/[invite]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2414,11 +2408,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/invites",
       "source": "apps/web/app/api/v1/workspaces/[wid]/invites/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2451,11 +2445,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/invites",
       "source": "apps/web/app/api/v1/workspaces/[wid]/invites/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2507,11 +2501,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/items/{item}/archive",
       "source": "apps/web/app/api/v1/workspaces/[wid]/items/[item]/archive/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2564,11 +2558,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/items/{item}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/items/[item]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2590,11 +2584,11 @@
       "method": "PATCH",
       "path": "/api/v1/workspaces/{wid}/items/{item}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/items/[item]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2656,11 +2650,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/items",
       "source": "apps/web/app/api/v1/workspaces/[wid]/items/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2694,11 +2688,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/items",
       "source": "apps/web/app/api/v1/workspaces/[wid]/items/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2870,11 +2864,11 @@
       "method": "DELETE",
       "path": "/api/v1/workspaces/{wid}/members/{user}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/members/[user]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2922,11 +2916,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/members",
       "source": "apps/web/app/api/v1/workspaces/[wid]/members/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2943,11 +2937,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/operators",
       "source": "apps/web/app/api/v1/workspaces/[wid]/operators/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -2986,11 +2980,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/ownership/transfer",
       "source": "apps/web/app/api/v1/workspaces/[wid]/ownership/transfer/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -3039,11 +3033,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/renewal-alerts",
       "source": "apps/web/app/api/v1/workspaces/[wid]/renewal-alerts/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -3075,11 +3069,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}",
       "source": "apps/web/app/api/v1/workspaces/[wid]/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -3097,11 +3091,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/settings-context",
       "source": "apps/web/app/api/v1/workspaces/[wid]/settings-context/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -3118,11 +3112,11 @@
       "method": "GET",
       "path": "/api/v1/workspaces/{wid}/team-context",
       "source": "apps/web/app/api/v1/workspaces/[wid]/team-context/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner",
@@ -3139,11 +3133,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/timezone/preview",
       "source": "apps/web/app/api/v1/workspaces/[wid]/timezone/preview/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -3184,11 +3178,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/timezone",
       "source": "apps/web/app/api/v1/workspaces/[wid]/timezone/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -3245,11 +3239,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/workspace-deletion/restore",
       "source": "apps/web/app/api/v1/workspaces/[wid]/workspace-deletion/restore/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -3282,11 +3276,11 @@
       "method": "POST",
       "path": "/api/v1/workspaces/{wid}/workspace-deletion",
       "source": "apps/web/app/api/v1/workspaces/[wid]/workspace-deletion/route.ts",
-      "authentication": "verified staff session; owner/admin MFA",
+      "authentication": "verified staff session; server-side workspace role checks",
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "JSON data envelope",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [
         "owner"
@@ -3337,7 +3331,7 @@
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "Redirect/private decision protocol",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [],
       "pathParameters": [
@@ -3355,21 +3349,38 @@
       "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
       "responses": {
         "success": "Redirect/private decision protocol",
-        "errors": "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
       },
       "roles": [],
       "pathParameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/auth/callback",
+      "source": "apps/web/app/auth/callback/route.ts",
+      "authentication": "identity protocol",
+      "authorization": "Server-side domain role and tenant guards; endpoint source is authoritative.",
+      "responses": {
+        "success": "303 redirect with host-only HttpOnly cookies and no-store headers",
+        "errors": "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources."
+      },
+      "roles": [],
+      "pathParameters": [],
+      "contract": "Google OAuth PKCE exchange bound to the browser verifier cookie. Destination is fixed to /workspaces; failures return to /login without exposing provider details.",
+      "headers": [
+        "Cookie"
+      ]
     }
   ],
   "sourceSha256": {
-    "apps/web/app/api/auth/[...all]/route.ts": "b7c898c89fc90be00e92c208d1fdfbe0a1920c4a2ea76a7e03733efe3ecfb469",
-    "apps/web/app/api/v1/account/context/route.ts": "43c5c117f2aa859a15927aced89a8aecdf664dabe64e1a16a3b895bbbd047c5d",
-    "apps/web/app/api/v1/account/deletion-preview/route.ts": "2b42ae4a28c97bb47ade23196c79e2b10197922dd9a2f4328598f20a69ef6270",
-    "apps/web/app/api/v1/account/deletion/route.ts": "2afb33739bb8bcd5329eda198cd3c661b9a128ed6e9aaade3020d956f9a530c1",
-    "apps/web/app/api/v1/account/export/route.ts": "b075731d6fde3d4aa3d8e1556619a148966b383e4ba435872eac7720d849713a",
+    "apps/web/app/api/auth/[...all]/route.ts": "9bf23dea1a76157088bc0b9ab10c34945c009cd6853f5098715d5c89dbd326a6",
+    "apps/web/app/api/v1/account/context/route.ts": "9c98600e5e2b15d6107d7e1d04f6816961e13e2ee597d6cc90ee22421058ad24",
+    "apps/web/app/api/v1/account/deletion-preview/route.ts": "f79218491d3e59696ed3d6f23643e0beaa7357aee921c80ee94f6000d9302a89",
+    "apps/web/app/api/v1/account/deletion/route.ts": "b6ab411e5b6350728497561164b0c36771955265aa3afd1fdfe6e3b927b8bd87",
+    "apps/web/app/api/v1/account/export/route.ts": "996e3600328cf08266ca4b80bf6807d14c27c63a6bb0c1fbe14eecba9e22f5d1",
     "apps/web/app/api/v1/account/security-events/route.ts": "f7740c1636a5718eeba4da84b4f1df66b97e53bbfb0ffa7209403f21385b064b",
-    "apps/web/app/api/v1/account/sessions/revoke/route.ts": "72471a1d1b706dab4d674575ad182ca5d58fbb2199c52d3879ec92098214d394",
-    "apps/web/app/api/v1/account/sessions/route.ts": "edbf436f47ff9e78d296db06e7be1f2385af485c181de5897f1907a65420d519",
+    "apps/web/app/api/v1/account/sessions/revoke/route.ts": "e8cdf192029b971b7876619e7eff21da523589f481570609bf87ceeda25f5c4f",
+    "apps/web/app/api/v1/account/sessions/route.ts": "b3be70e0a0ea14600bb993d42ca361766e55282c7533050618d1c753c15c4b73",
     "apps/web/app/api/v1/decisions/otp/start/route.ts": "5666ce610d47d0b0fbdf31daa660177f0332aa83ae8f81ec3981dcae39599988",
     "apps/web/app/api/v1/decisions/preview/route.ts": "86109fe49e4097eb9faa8dc64422adea2e1164c3dfd2e59552af42582abe79e2",
     "apps/web/app/api/v1/decisions/reissue/route.ts": "4b08ef19a312d851d169ac602e1fd3f64d28586b3d6a7d351710593fdaf78b7c",
@@ -3437,10 +3448,12 @@
     "apps/web/app/api/v1/workspaces/route.ts": "ae94869ab783a568741d5a8c9b99581d4347a1696e968bd31bdc54b6240de897",
     "apps/web/app/d/[token]/route.ts": "8bd5b8b7d0d1f69f7626e9abefa3de97e582dbcd11bd07d29bf41d47c2ba2e1a",
     "apps/web/app/d/route.ts": "959157d4f177b28594f5c5351bac99615a209d19ea096fefe91517abdd101e58",
+    "apps/web/app/auth/callback/route.ts": "c3d669a277e49a13ae5eaa7cf17f65d86e6abae50441d6621979978b31a28a79",
     "packages/contracts/api.ts": "f606707e9ea0dffefcae6c6cb57b0dd1a9b4891af773bf5de23067774667a888",
     "packages/contracts/billing.ts": "f8d1a51df600e82b7c1d3f58a1f959428bd9a437bfda8c813fdb06853ade743b",
+    "packages/contracts/database-connection.ts": "e36ab941840c0639cca9e67cb47038ca11964ecc4e08145e99fa89e926fcc72d",
     "packages/contracts/decisions.ts": "dee8016334bb7598c4a34de129c310f05296c926f268349e58271a4043c29fa1",
-    "packages/contracts/environment.ts": "fb5c940493482753774408b5372e359cf9dc30a92e031187297c9f6f6aa2b324",
+    "packages/contracts/environment.ts": "3d24d40f2b07021b7fb43108bb9bc021711185c46ae5403e55bbc544ddce5d75",
     "packages/contracts/renewals.ts": "6022ab710a3439cd11f6715e4f65512a39a2dc500e2d91c661f64eea18d0da0c",
     "packages/domain/billing/cancellation.ts": "5b0c5d1783455e7fe456637aae289bc94613467162567efc078f7faaa835357b",
     "packages/domain/billing/deletion.ts": "085f40d974490db3fa69cd889398d273212211e9c4f077de707de773a463b8ec",
@@ -3448,7 +3461,7 @@
     "packages/domain/billing/provider.ts": "aa03d2abf7d805b05663ab57e50d44b6e7e4c784e74487841b449daab78f260d",
     "packages/domain/billing/service.ts": "c0c32b0c6a173773aeee73d48fdc654cc555567359cb18a7610a0152d552eac5",
     "packages/domain/clients.ts": "5d77bcd8923363a7b969ff8598f64fac8fc6d779aa16833d6793c43448723dbf",
-    "packages/domain/context.ts": "1dd2c8f5a5bac4df2dd9ebc0299d7c892b5a94f02926ec663b6dd32e62de76af",
+    "packages/domain/context.ts": "13c4016f676e9176a5e5519d04afd4b07fef68c878fd380600af035a641e42a9",
     "packages/domain/data-export.ts": "10799f7e8f124f791be2ee2843619b12887e4308a2d875aa1ff77f98a30b2f98",
     "packages/domain/decisions/history.ts": "78070b3ada849b7be0537280116bc5527d390b8915f0f893d83041c464296070",
     "packages/domain/decisions/questions.ts": "967eac3c6b92ae8c06fcbf8a07b09b336033786fb0e08658ea96a98c034bd2b8",
@@ -3456,20 +3469,28 @@
     "packages/domain/decisions/service.ts": "3c1957e6bcb74b7c6e305fb9d70e7134982d843e0c8ffc9de8f9780c7735ea07",
     "packages/domain/decisions/tracking.ts": "0abca53a906c13fb922372104ebb1abb3a0a4b7855904c0f2174ad3ec5d0989f",
     "packages/domain/errors.ts": "1072d64898beea3b440575e3c679e7bec54e9dc29f7a1c9068386abb6deccc38",
-    "packages/domain/identity-audit.ts": "65d07c9128e416e70668d9d24b2514282fca3e16ef637aeb905749f5c00edf8c",
+    "packages/domain/identity-audit.ts": "d3142cd344ab278e0f539c455694fa762ac7ba05d816d35ee43adf65d2ae03f3",
     "packages/domain/invite-credentials.ts": "5e7d109f582774f40cd49cb49caeefb93fe07643c77202edfc4081148f751b52",
     "packages/domain/notifications/schedules.ts": "64d020b33b0e7703e1ef15fd1470afacdfd09f51a3657ba4a21ca8f2b8b03c38",
     "packages/domain/pagination.ts": "5ffa17e711c174ec98ab88cbe99e3f292129db5e2f76c4a33a7b962dde3a58ee",
     "packages/domain/passwords.ts": "2ee971cacf0e95f38b2fae285a34c3b940c165dc8d7da3fc083dc59b4dcd5d6d",
     "packages/domain/rate-limits.ts": "2a31baa9e376b7b1a4e7ffc4d8a554d08b42d579ea75a78b135568124c826453",
     "packages/domain/renewal-dates.ts": "01e0987e378126797f9762e45dba3f845383897f46b3bed906da7148fad61999",
-    "packages/domain/renewals/commands.ts": "64a8683b19920c973b2330f5b4a3a8ce32a3c232d23d7bfb80ff8abaf6ef58f6",
+    "packages/domain/renewals/commands.ts": "5405a2fd9881e40b22976417b20175336d56bf47e07cd39420febdc896cd268c",
     "packages/domain/renewals/export.ts": "e12043dfb757f566d7e881c9073f1b7267896697b2048748aca80e0cea210f38",
     "packages/domain/renewals/history.ts": "7a9cc163d54261e0a75dcfc2eb156c983ba1b47673abe3e8968eac64f2837113",
     "packages/domain/renewals/imports.ts": "110641d73c19c0502b392de086a9a4d2d7c3af1c7b3a93a3d184e5d0c15569fa",
     "packages/domain/renewals/queries.ts": "0d794f8f06e2b3a84323e384a310677a6f1c1582580f6cfae8d76d1149d9b136",
     "packages/domain/renewals/records.ts": "699f48b3addba8c5742d3d85dd1b584e0e0c3c9bd7693a5528aa5f6a9d941b74",
     "packages/domain/workspace-timezone.ts": "508c50b0a1345814c7d7b7e951d39d24da911a263a1ac4dc3fd7d7602e018ea4",
-    "packages/domain/workspaces.ts": "a455c90df8f2b5c729c064b24e7dd8239b4129f13b4f99f6e01fe2fecc9bcf7a"
+    "packages/domain/workspaces.ts": "cbf6a91bfec547e902b5ebb0c1e7ccd5e2ca8803ee5c2262990d6660ef2aa518",
+    "packages/integrations/auth-email-templates.ts": "c914ec6da925baa1bc35192a10a35b594ea5abb0deb01741643f7dd1608d8ca8",
+    "packages/integrations/billing-config.ts": "e8172950387f7ab8bc74c69db895b73f21a27c4940f707f182131fd7915f8fca",
+    "packages/integrations/razorpay.ts": "d6ce0d3fd6b4c27bbfa652b9d9a7ba43c5ef86d5adf2c5d9a80c357f241725d6",
+    "packages/integrations/smtp.ts": "7cbd6bccb9e47490d84a0a49c8aa624dc020772b70806a589dc38a1cc46c8d1e",
+    "packages/integrations/supabase-account.ts": "fd386f1e2738719303ed4c7aab3356b5689d22faafa0b01cc36d888a821dc8be",
+    "packages/integrations/supabase-identity.ts": "c1f01971708496797fac4e69ed35903f6d79a1b4e20b0736e668214ba48b4a2b",
+    "packages/integrations/supabase-session.ts": "acc25da405dbe5ca7e92b94c1dd2a122753a411e42129b11a6262a5359767ab6",
+    "packages/integrations/transactional-mail.ts": "06cfac7d7e8a85cfaaea6197d7b192e0e48898191c43d139d8371f280003c8b2"
   }
 }

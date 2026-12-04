@@ -29,7 +29,7 @@ const observations = [];
 const credentials = new InviteCredentials(randomBytes(32));
 const otpSecret = randomBytes(32).toString("hex");
 const today = localToday("Asia/Kolkata");
-const user = { id: randomUUID(), email: randomUUID() + "@example.test", authenticatedAt: new Date(), mfaVerified: true };
+const user = { id: randomUUID(), email: randomUUID() + "@example.test", authenticatedAt: new Date() };
 const command = (operation, input = {}) => ({ actor: user, operation, input, key: randomUUID(), requestId: randomUUID() });
 const record = (id, violated, observed) => observations.push({ id, status: violated ? "FAIL" : "PASS", observed });
 

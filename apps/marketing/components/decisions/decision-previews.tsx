@@ -23,7 +23,7 @@ function pause(signal: AbortSignal) {
     signal.addEventListener("abort", cancel, { once: true });
   });
 }
-type StaffScenario = "normal" | "loading" | "error" | "read-only" | "session" | "mfa" | "network" | "rate" | "stale" | "unresolved";
+type StaffScenario = "normal" | "loading" | "error" | "read-only" | "session" | "network" | "rate" | "stale" | "unresolved";
 export function StaffDecisionPreview({ cycleId, view }: { cycleId: string; view: "issue" | "responses" }) {
   const workspace = useTeamPreview().workspace;
   const store = useClientPreview();
@@ -35,7 +35,7 @@ export function StaffDecisionPreview({ cycleId, view }: { cycleId: string; view:
   const responses = decisions.flatMap(row => row.responses).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
   const unresolved = responses.some(response => response.choice === "question" && !response.resolution);
   const workspaceWritable = usePreviewWritable();
-  const canWrite = workspaceWritable && !["read-only", "session", "mfa", "loading", "error"].includes(scenario);
+  const canWrite = workspaceWritable && !["read-only", "session", "loading", "error"].includes(scenario);
   const action: IssueAction = async (input, signal) => {
     await pause(signal);
     if (scenario === "network") throw new Error("Synthetic connection failure");
@@ -62,12 +62,12 @@ export function StaffDecisionPreview({ cycleId, view }: { cycleId: string; view:
     current.appendHistory({ entityId: cycleId, event: "decision.issued", details: { requestId: id, revision } });
     return { status: "success", requestId: id, revision, version, queued: true };
   };
-  return <><DashboardShell workspace={["session", "mfa"].includes(scenario) ? null : workspace} clientsHref="/clients" preview>
-    {scenario === "loading" ? <div className="rr-clients__loading" role="status">Loading decision request…</div> : scenario === "error" ? <div className="rr-clients__loading"><h1>Decision details couldn’t load</h1><button className="rr-dashboard__primary" onClick={() => setScenario("normal")}>Try again</button></div> : scenario === "session" || scenario === "mfa" ? <div className="rr-clients__loading"><h1>{scenario === "mfa" ? "Verify your sign-in" : "Log in to continue"}</h1><Link className="rr-dashboard__primary" href={scenario === "mfa" ? "/two-factor" : "/login"}>Continue</Link></div> : !record ? <div className="rr-clients__loading"><h1>Renewal isn’t available</h1><p>Load a sample below, or open a renewal from your current preview.</p><Link className="rr-dashboard__primary" href="/renewals">All renewals</Link></div> : <>
+  return <><DashboardShell workspace={["session"].includes(scenario) ? null : workspace} clientsHref="/clients" preview>
+    {scenario === "loading" ? <div className="rr-clients__loading" role="status">Loading decision request…</div> : scenario === "error" ? <div className="rr-clients__loading"><h1>Decision details couldn’t load</h1><button className="rr-dashboard__primary" onClick={() => setScenario("normal")}>Try again</button></div> : scenario === "session" ? <div className="rr-clients__loading"><h1>{"Log in to continue"}</h1><Link className="rr-dashboard__primary" href={"/login"}>Continue</Link></div> : !record ? <div className="rr-clients__loading"><h1>Renewal isn’t available</h1><p>Load a sample below, or open a renewal from your current preview.</p><Link className="rr-dashboard__primary" href="/renewals">All renewals</Link></div> : <>
       {scenario === "read-only" && <AuthNotice>Read-only workspace. You can review responses; creating requests is unavailable.</AuthNotice>}
       {view === "issue" ? <DecisionRequestForm key={`${cycleId}-${generation}`} record={record} contacts={store.contacts} canIssue={canWrite && record.allowedActions.includes("issue") && !unresolved} action={action} preview /> : <><StaffDecisionResponses cycleId={cycleId} responses={responses} canResolve={canWrite} />{unresolved && <AuthNotice>Record a resolution for the client’s questions before requesting a new decision.</AuthNotice>}<div className="rr-dashboard__actions rr-dashboard__actions--start"><Link className="rr-clients__outline-action" href={`/renewals/${cycleId}/follow-through`}>View follow-through</Link>{canWrite && !unresolved && record.allowedActions.includes("issue") && <Link className="rr-clients__outline-action" href={`/renewals/${cycleId}/request`}>Request a decision</Link>}</div>{decisions.filter(row => !row.superseded && !store.revokedDecisionIds.includes(row.id)).map(row => <p key={row.id}><Link className="rr-auth__notice-link" href={`/decision-preview?request=${row.id}`}>Open client preview · revision {row.terms.revision}</Link></p>)}</>}
     </>}
-  </DashboardShell><details className="rr-auth__review"><summary>Local preview tools</summary><p>In-memory sample data only. No requests, codes, emails, provider actions or payments are sent.</p><div className="rr-auth__review-controls"><label htmlFor="decision-staff-scenario">Screen state<select id="decision-staff-scenario" value={scenario} onChange={event => { setScenario(event.target.value as StaffScenario); setGeneration(value => value + 1); }}>{["normal", "loading", "error", "read-only", "session", "mfa", "network", "rate", "stale", "unresolved"].map(value => <option key={value}>{value}</option>)}</select></label><button className="rr-clients__outline-action" onClick={() => { store.loadDecisionSamples(); setScenario("normal"); setGeneration(value => value + 1); }}>Load decision samples</button><Link href={`/renewals/${sampleCycle}/request`}>Open sample request form</Link></div></details></>;
+  </DashboardShell><details className="rr-auth__review"><summary>Local preview tools</summary><p>In-memory sample data only. No requests, codes, emails, provider actions or payments are sent.</p><div className="rr-auth__review-controls"><label htmlFor="decision-staff-scenario">Screen state<select id="decision-staff-scenario" value={scenario} onChange={event => { setScenario(event.target.value as StaffScenario); setGeneration(value => value + 1); }}>{["normal", "loading", "error", "read-only", "session", "network", "rate", "stale", "unresolved"].map(value => <option key={value}>{value}</option>)}</select></label><button className="rr-clients__outline-action" onClick={() => { store.loadDecisionSamples(); setScenario("normal"); setGeneration(value => value + 1); }}>Load decision samples</button><Link href={`/renewals/${sampleCycle}/request`}>Open sample request form</Link></div></details></>;
 }
 
 type PublicScenario = "normal" | "loading" | "error" | "unavailable" | "invalid-code" | "otp-required" | "rate" | "network" | "stale" | "suppressed";

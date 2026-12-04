@@ -14,7 +14,7 @@ import { workspaceTimezones, timezoneDescription } from "./timezones";
 
 type Failure = Extract<WorkspaceCreateResult, { status: "error" }>;
 type Props = { action: WorkspaceCreateAction; preview?: boolean; onCreated?: (workspace: WorkspaceView) => void; onContinue?: (workspace: WorkspaceView) => void; mainId?: string };
-const recoveryText = { login: "Log in again", "check-email": "Verify your email", "setup-authenticator": "Set up authenticator", "two-factor": "Verify authenticator" };
+const recoveryText = { login: "Log in again", "check-email": "Verify your email",  };
 
 function WorkspaceSummary({ name, timezone }: WorkspaceDraft) {
   return <>
@@ -147,7 +147,7 @@ export function WorkspaceSetup({ action, preview = false, onCreated, onContinue,
         <div className="rr-workspace__trial"><span>Your trial starts here</span><p><strong>14 days</strong> to get your renewal process in place.</p><ul><li>10 renewal items</li><li>3 team seats</li></ul></div>
         {failure && <AuthNotice error>{failure.message}{failure.recovery && <a className="rr-auth__notice-link" href={`/${failure.recovery}`}>{recoveryText[failure.recovery]}</a>}{blocked && <a className="rr-auth__notice-link" href="/auth-complete">Return to your account</a>}</AuthNotice>}
         <button className="rr-auth__submit" type="submit" disabled={pending || remaining > 0 || detection === "detecting" || blocked}>{pending ? <><span className="rr-auth__spinner" aria-hidden="true" />Creating workspace…</> : remaining > 0 ? `Try again in ${remaining}s` : retryDraft ? "Retry workspace request" : "Create workspace"}</button>
-        <p className="rr-workspace__security-note">Workspace creation requires an authenticator-verified session. Your trial begins only after successful creation.</p>
+        <p className="rr-workspace__security-note">Your verified account creates the workspace. Your trial begins only after successful creation.</p>
       </form>
     </>}
   </AuthShell>;

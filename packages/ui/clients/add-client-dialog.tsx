@@ -19,7 +19,7 @@ type Props = {
   suspended?: boolean;
 };
 type Failure = Extract<ClientCreateResult, { status: "error" }>;
-const recoveryLabel = { "/login": "Log in again", "/check-email": "Verify email", "/two-factor": "Verify authenticator", "/setup-authenticator": "Set up authenticator" };
+const recoveryLabel = { "/login": "Log in again", "/check-email": "Verify email", };
 
 export function AddClientDialog({ open, workspace, canCreateClient, action, onClose, onCreated, preview = false, suspended = false }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -65,7 +65,7 @@ export function AddClientDialog({ open, workspace, canCreateClient, action, onCl
     return () => window.clearInterval(timer);
   }, [retryAt]);
   const conflict = failure?.code === "idempotency_conflict";
-  const accessBlocked = !!failure && ["workspace_read_only", "workspace_deleting", "forbidden", "not_found", "unauthenticated", "email_unverified", "mfa_required"].includes(failure.code);
+  const accessBlocked = !!failure && ["workspace_read_only", "workspace_deleting", "forbidden", "not_found", "unauthenticated", "email_unverified"].includes(failure.code);
   const locked = pending || !!retryDraft || conflict || accessBlocked || !canCreateClient;
   function close() { if (!request.current) dialog.current?.close(); }
   async function submit(event: FormEvent<HTMLFormElement>) {

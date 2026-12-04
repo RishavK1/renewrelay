@@ -9,7 +9,7 @@ import type { WorkspaceView } from "../../../../packages/ui/workspace/contracts"
 import { workspaceAction } from "../workspace/workspace-action";
 import { clientCreateAction, clientListAction, type ClientPage } from "./client-action";
 
-export function ClientsScreen({ identity, workspaceId }: { identity: { id: string; mfaEnabled: boolean }; workspaceId: string }) {
+export function ClientsScreen({ identity, workspaceId }: { identity: { id: string; }; workspaceId: string }) {
   const actions = useMemo(() => ({ workspace: workspaceAction(identity.id), list: clientListAction(identity.id, workspaceId), create: clientCreateAction(identity.id, workspaceId) }), [identity.id, workspaceId]);
   const [workspace, setWorkspace] = useState<WorkspaceView | null>(null);
   const [page, setPage] = useState<ClientPage | null>(null);
@@ -18,7 +18,7 @@ export function ClientsScreen({ identity, workspaceId }: { identity: { id: strin
   const [created, setCreated] = useState<ClientView | null>(null);
   const [readOnly, setReadOnly] = useState(false), [remaining, setRemaining] = useState(0);
   const request = useRef<AbortController | null>(null), revision = useRef(0), retryAt = useRef(0);
-  const blocked = !!failure && ["unauthenticated", "session_unconfirmed", "mfa_required", "email_unverified", "forbidden", "not_found", "workspace_deleting"].includes(failure.code);
+  const blocked = !!failure && ["unauthenticated", "session_unconfirmed", "email_unverified", "forbidden", "not_found", "workspace_deleting"].includes(failure.code);
   const loadRef = useRef<(after?: string) => Promise<void>>(async () => {});
   async function load(after?: string) {
     request.current?.abort(); const controller = new AbortController(); request.current = controller;
@@ -57,7 +57,7 @@ export function ClientsScreen({ identity, workspaceId }: { identity: { id: strin
     if (result.status === "error" && result.code === "workspace_read_only") setReadOnly(true);
     return result;
   };
-  const recovery = failure?.code === "unauthenticated" ? "/login" : failure?.code === "email_unverified" ? "/check-email" : failure?.code === "mfa_required" ? identity.mfaEnabled ? "/two-factor" : "/setup-authenticator" : null;
+  const recovery = failure?.code === "unauthenticated" ? "/login" : failure?.code === "email_unverified" ? "/check-email" : null;
   return <div className="rr-workspace-app"><header className="rr-workspace-app__header"><a className="rr-dashboard__brand" href="/workspaces">RenewRelay</a><a className="rr-clients__outline-action" href="/account">Your account</a></header>
     <main id="main-content" className="rr-workspace-app__main">
       <div className="rr-workspace-app__actions rr-client-app__nav"><a className="rr-clients__outline-action" href={`/workspaces/${workspaceId}`}>Workspace overview</a><a className="rr-clients__outline-action" href="/workspaces">Choose workspace</a><button className="rr-clients__outline-action" disabled={busy || remaining > 0 || open} onClick={() => void load()}>{remaining ? `Try again in ${remaining}s` : "Refresh clients"}</button></div>

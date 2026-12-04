@@ -24,6 +24,10 @@ test("password reset adapter scopes operations, protects the token and normalize
   response = new Response(JSON.stringify({ code: "INVALID_TOKEN", message: "private" }), { status: 400 });
   const invalid = await action({ operation: "reset-password", newPassword: "irrelevant" }, signal);
   assert.equal(invalid.status === "error" && invalid.code, "invalid_token");
+  response = new Response(JSON.stringify({ error: { code: "INVALID_TOKEN", message: "private provider detail" } }), { status: 400 });
+  const consumed = await action({ operation: "reset-password", newPassword: "irrelevant" }, signal);
+  assert.equal(consumed.status === "error" && consumed.code, "invalid_token");
+  assert.ok(!JSON.stringify(consumed).includes("private provider detail"));
   response = new Response(JSON.stringify({ message: "private" }), { status: 500 });
   assert.ok(!JSON.stringify(await action({ operation: "request-reset", email: "sample@example.test" }, signal)).includes("private"));
   response = new Response("{}", { status: 429, headers: { "Retry-After": "17" } });

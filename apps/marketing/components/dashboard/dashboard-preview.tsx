@@ -11,20 +11,20 @@ import type { ClientCreateAction, ClientView } from "../../../../packages/ui/cli
 import { useClientPreview } from "../clients/client-preview-store";
 import { RenewalRecordsPreview } from "../renewals/renewal-records-preview";
 
-type Scenario = "new-workspace" | "loading" | "error" | "read-only" | "session" | "email" | "mfa" | "unavailable" | "deleting" | "existing-clients";
+type Scenario = "new-workspace" | "loading" | "error" | "read-only" | "session" | "email" | "unavailable" | "deleting" | "existing-clients";
 const scenarios: { value: Scenario; label: string }[] = [
   { value: "new-workspace", label: "New workspace — no clients" }, { value: "loading", label: "Loading" },
   { value: "error", label: "Connection failure" }, { value: "read-only", label: "Read-only workspace" },
   { value: "session", label: "Expired session" }, { value: "email", label: "Email verification required" },
-  { value: "mfa", label: "Authenticator verification required" }, { value: "unavailable", label: "Workspace unavailable" },
+  { value: "unavailable", label: "Workspace unavailable" },
   { value: "deleting", label: "Workspace scheduled for deletion" }, { value: "existing-clients", label: "Existing clients — no renewals" },
 ];
-type ClientScenario = "normal" | "validation" | "connection" | "rate-limit" | "session" | "email" | "mfa" | "read-only" | "conflict";
+type ClientScenario = "normal" | "validation" | "connection" | "rate-limit" | "session" | "email" | "read-only" | "conflict";
 const clientScenarios: { value: ClientScenario; label: string }[] = [
   { value: "normal", label: "Successful client preview" }, { value: "validation", label: "Server field error" },
   { value: "connection", label: "Unconfirmed connection result" }, { value: "rate-limit", label: "Rate limit (10-second sample)" },
   { value: "session", label: "Expired session" }, { value: "email", label: "Email verification required" },
-  { value: "mfa", label: "Authenticator verification required" }, { value: "read-only", label: "Workspace became read-only" },
+  { value: "read-only", label: "Workspace became read-only" },
   { value: "conflict", label: "Conflicting request" },
 ];
 
@@ -32,7 +32,6 @@ function viewState(scenario: Scenario): DashboardState {
   if (scenario === "new-workspace") return { kind: scenario, canCreateClient: true };
   if (scenario === "session") return { kind: "auth-required", reason: "session", recoveryHref: "/login" };
   if (scenario === "email") return { kind: "auth-required", reason: "email", recoveryHref: "/check-email" };
-  if (scenario === "mfa") return { kind: "auth-required", reason: "mfa", recoveryHref: "/two-factor" };
   return { kind: scenario };
 }
 
@@ -64,8 +63,7 @@ export function DashboardPreview() {
       case "rate-limit": return { status: "error", code: "rate_limited", message: "Too many requests. Wait a moment before trying again.", retryAfterSeconds: 10 };
       case "session": return { status: "error", code: "unauthenticated", message: "Your session has expired. Log in again to continue.", recovery: "/login" };
       case "email": return { status: "error", code: "email_unverified", message: "Verify your email before adding a client.", recovery: "/check-email" };
-      case "mfa": return { status: "error", code: "mfa_required", message: "Verify your authenticator session to continue.", recovery: "/two-factor" };
-      case "read-only": return { status: "error", code: "workspace_read_only", message: "This workspace is read-only. A workspace owner can review subscription access." };
+            case "read-only": return { status: "error", code: "workspace_read_only", message: "This workspace is read-only. A workspace owner can review subscription access." };
       case "conflict": return { status: "error", code: "idempotency_conflict", message: "This request couldn’t be matched. Don’t submit another creation request until the previous result is resolved." };
       default: return { status: "success", client: { ...draft, id: "00000000-0000-4000-8000-000000000002", version: 1, archivedAt: null } };
     }

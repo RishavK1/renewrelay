@@ -42,7 +42,7 @@ export function RenewalForm({ clients, operators, timezone, action, initialClien
     const sync = () => setRemaining(Math.max(0, Math.ceil((retryUntil - Date.now()) / 1000)));
     sync(); const interval = window.setInterval(sync, 1000); return () => window.clearInterval(interval);
   }, [retryUntil]);
-  const blocked = !canWrite || !!failure && ["idempotency_conflict", "workspace_read_only", "workspace_deleting", "forbidden", "unauthenticated", "mfa_required", "email_unverified", "item_limit"].includes(failure.code);
+  const blocked = !canWrite || !!failure && ["idempotency_conflict", "workspace_read_only", "workspace_deleting", "forbidden", "unauthenticated", "email_unverified", "item_limit"].includes(failure.code);
   const locked = pending || !!snapshot || blocked;
   useEffect(() => { if (initialClientId && step === 0 && !locked && activeClients.some(client => client.id === initialClientId)) setDraft(previous => previous.clientId ? previous : { ...previous, clientId: initialClientId }); }, [clients, initialClientId, step, locked]);
   function change<K extends keyof Draft>(field: K, value: Draft[K]) {
@@ -147,7 +147,7 @@ export function RenewalForm({ clients, operators, timezone, action, initialClien
         </div>}
         {step === 3 && <>{summary}<fieldset className="rr-renewal__mode" disabled={locked}><legend>How should this record start?</legend><label><input type="radio" name="mode" checked={draft.mode === "activate"} onChange={() => change("mode", "activate")} />Track now <small>Open for team follow-up; no message or provider action.</small></label><label><input type="radio" name="mode" checked={draft.mode === "draft"} onChange={() => change("mode", "draft")} />Save as draft <small>Keep a complete record for later activation.</small></label></fieldset></>}
       </section>
-      {failure && <AuthNotice error>{failure.message}{(failure.recovery || ["unauthenticated", "email_unverified", "mfa_required"].includes(failure.code)) && <Link className="rr-auth__notice-link" href={failure.recovery ?? "/auth-complete"}>Restore account access</Link>}</AuthNotice>}
+      {failure && <AuthNotice error>{failure.message}{(failure.recovery || ["unauthenticated", "email_unverified"].includes(failure.code)) && <Link className="rr-auth__notice-link" href={failure.recovery ?? "/auth-complete"}>Restore account access</Link>}</AuthNotice>}
       <div className="rr-renewal__actions"><button type="button" className="rr-clients__outline-action" disabled={step === 0 || locked} onClick={() => { setErrors({}); setStep(previous => previous - 1); }}>Back</button><button type="submit" className="rr-dashboard__primary" disabled={pending || blocked || remaining > 0}>{pending ? "Saving…" : remaining > 0 ? `Try again in ${remaining}s` : snapshot ? "Retry reviewed request" : step < 3 ? "Continue" : draft.mode === "draft" ? "Save as draft" : "Add renewal"}</button></div>
       {preview && <p className="rr-renewal__preview">UI preview only. No client request, provider renewal or payment is made.</p>}
     </form>

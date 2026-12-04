@@ -13,7 +13,7 @@ import { clientDetailReads } from "../clients/record-action";
 import { clientListAction, type ClientPage } from "../clients/client-action";
 import { renewalCreateAction, renewalActivateAction, renewalReviseAction, renewalReads, renewalFailure, type RenewalPage, type RenewalDetail, type OperatorPage } from "./renewal-action";
 type Mode = "list" | "new" | "detail" | "edit" | "activate";
-export function RenewalScreen({ identity, workspaceId, mode, cycleId, initialClientId, initialBucket }: { identity: { id: string; mfaEnabled: boolean }; workspaceId: string; mode: Mode; cycleId?: string; initialClientId?: string; initialBucket?:RenewalFilters["bucket"] }) {
+export function RenewalScreen({ identity, workspaceId, mode, cycleId, initialClientId, initialBucket }: { identity: { id: string; }; workspaceId: string; mode: Mode; cycleId?: string; initialClientId?: string; initialBucket?:RenewalFilters["bucket"] }) {
   const base = `/workspaces/${workspaceId}`, listHref = `${base}/renewals`, detailHref = (id: string) => `${listHref}/${id}`;
   const actions = useMemo(() => ({ workspace: workspaceAction(identity.id), reads: renewalReads(identity.id, workspaceId), clients: clientListAction(identity.id, workspaceId), create: renewalCreateAction(identity.id, workspaceId), revise: renewalReviseAction(identity.id, workspaceId, cycleId ?? ""), activate: renewalActivateAction(identity.id, workspaceId, cycleId ?? "") }), [identity.id, workspaceId, cycleId]);
   const [workspace, setWorkspace] = useState<WorkspaceView | null>(null), [page, setPage] = useState<RenewalPage | null>(null), [detail, setDetail] = useState<RenewalDetail | null>(null), [editBase, setEditBase] = useState<RenewalDetail | null>(null);
@@ -81,7 +81,7 @@ export function RenewalScreen({ identity, workspaceId, mode, cycleId, initialCli
   function apply(next: RenewalFilters) { setFilters(next); void load(undefined, next); }
   const clientNames = Object.fromEntries([...(clients?.items.map(row => [row.id, row.name]) ?? []), ...(page?.items.map(row => [row.clientId, row.clientName]) ?? [])]);
   const operatorNames = Object.fromEntries([...(operators?.items.map(row => [row.userId, row.label]) ?? []), ...(page?.items.map(row => [row.operatorId, row.operatorLabel ?? "Former or unavailable member"]) ?? [])]);
-  const recovery = failure?.code === "unauthenticated" ? "/login" : failure?.code === "email_unverified" ? "/check-email" : failure?.code === "mfa_required" ? identity.mfaEnabled ? "/two-factor" : "/setup-authenticator" : null;
+  const recovery = failure?.code === "unauthenticated" ? "/login" : failure?.code === "email_unverified" ? "/check-email" : null;
   const create: typeof actions.create = async (input, signal) => { const result = await actions.create(input, signal); if (result.status === "error" && result.code === "workspace_read_only") setReadOnly(true); return result; };
   const revise: typeof actions.revise = async (command, signal) => { const result = await actions.revise(command, signal); if (result.status === "error" && result.code === "workspace_read_only") setReadOnly(true); return result; };
   const activate: typeof actions.activate = async (command, signal) => {

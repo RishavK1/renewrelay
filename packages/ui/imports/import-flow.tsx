@@ -28,7 +28,7 @@ export function ImportFlow({ workspaceName, timezone, access, action, templateAc
   const capacity = !!staged && staged.rows > staged.remainingSlots;
   const duplicates = !!staged?.warnings.some(issue => issue.field === "service");
   const refreshRequired = !!state.failure && (needsImportPreview(state.failure.code) || command === null && snapshot !== null);
-  const rejected = !!state.failure && ["unauthenticated", "email_unverified", "mfa_required", "forbidden", "workspace_read_only", "workspace_deleting", "idempotency_conflict"].includes(state.failure.code);
+  const rejected = !!state.failure && ["unauthenticated", "email_unverified", "forbidden", "workspace_read_only", "workspace_deleting", "idempotency_conflict"].includes(state.failure.code);
   const canPreview = canPreviewImport(access);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [stage]);
   useEffect(() => { if (!staged) return; const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, [staged]);

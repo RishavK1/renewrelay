@@ -43,7 +43,6 @@ GRANT SELECT ON invitations TO renewrelay_worker;
 
 GRANT UPDATE ("expiresAt") ON decision_deliveries TO renewrelay_worker;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON auth_two_factors TO renewrelay_auth;
 GRANT SELECT, INSERT, UPDATE ON api_rate_limits TO renewrelay_app;
 GRANT SELECT, DELETE ON api_rate_limits TO renewrelay_worker;
 REVOKE UPDATE ON decision_requests FROM renewrelay_app;

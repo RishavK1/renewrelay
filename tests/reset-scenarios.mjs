@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { authCookies, totp } from "./mfa-helpers.mjs";
+import { authCookies } from "./identity-helpers.mjs";
 
 export async function resetScenarios(t, { api, db, origin, password, messages, setRejectMail }) {
   const email = `reset-${randomUUID()}@example.test`;
-  let userId, cookie, token, key;
+  let userId, cookie, token;
   const replacement = "Replacement-synthetic-passphrase-42";
   const request = address => api("/api/auth/request-password-reset", { email: address });
   const reset = (value, newPassword = replacement, headers) => api("/api/auth/reset-password", { token: value, newPassword }, headers);
@@ -44,11 +44,8 @@ export async function resetScenarios(t, { api, db, origin, password, messages, s
     assert.equal((await api("/reset-password")).status, 200);
     assert.match((await api("/reset-password")).headers.get("content-security-policy"), /nonce-/);
   });
-  await t.test("reset revokes all sessions, keeps MFA, rejects reuse and requires the new password plus MFA", async () => {
+  await t.test("reset revokes all sessions, rejects reuse and requires the new password", async () => {
     const login = await api("/api/auth/sign-in/email", { email, password }); cookie = authCookies(login);
-    const enabled = await api("/api/auth/two-factor/enable", { password, method: "totp" }, { Cookie: cookie });
-    key = new URL((await enabled.json()).totpURI).searchParams.get("secret");
-    const confirmed = await api("/api/auth/two-factor/verify-totp", { code: await totp(key) }, { Cookie: cookie }); cookie = authCookies(confirmed);
     assert.ok(await db.session.count({ where: { userId } }));
     const before = await db.account.findFirstOrThrow({ where: { userId, providerId: "credential" } });
     await db.$executeRaw`CREATE FUNCTION rr_test_reset_delete_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF EXISTS (SELECT 1 FROM auth_users WHERE id = OLD."userId" AND email LIKE 'reset-%@example.test') THEN RAISE EXCEPTION 'Synthetic reset revocation failure'; END IF; RETURN OLD; END; $$`;
@@ -67,14 +64,11 @@ export async function resetScenarios(t, { api, db, origin, password, messages, s
     assert.equal((await concurrent.find(value => value.status === 200).json()).status, true);
     assert.equal(await db.session.count({ where: { userId } }), 0);
     assert.equal(await (await api("/api/auth/get-session", undefined, { Cookie: cookie })).json(), null);
-    assert.equal((await db.user.findUniqueOrThrow({ where: { id: userId } })).twoFactorEnabled, true);
     assert.ok(await db.identitySecurityEvent.count({ where: { userId, event: "password.reset" } }));
     assert.equal((await reset(token)).status, 400);
     assert.equal((await api("/api/auth/sign-in/email", { email, password })).status, 401);
-    const challenge = await api("/api/auth/sign-in/email", { email, password: replacement }); assert.equal((await challenge.json()).twoFactorRedirect, true);
-    const verified = await api("/api/auth/two-factor/verify-totp", { code: await totp(key) }, { Cookie: authCookies(challenge) });
-    assert.equal(verified.status, 200);
-    await api("/api/auth/sign-out", {}, { Cookie: authCookies(verified) });
+    const signed = await api("/api/auth/sign-in/email", {email,password:replacement});assert.equal(signed.status,200);
+    await api("/api/auth/sign-out", {}, {Cookie:authCookies(signed)});
   });
   return { token, replacement };
 }

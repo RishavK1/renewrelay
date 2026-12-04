@@ -13,4 +13,4 @@ export type DashboardState =
   | { kind: "unavailable" }
   | { kind: "deleting" }
   | { kind: "error" }
-  | { kind: "auth-required"; reason: "session" | "email" | "mfa"; recoveryHref: "/login" | "/check-email" | "/two-factor" | "/setup-authenticator" };
+  | { kind: "auth-required"; reason: "session" | "email"; recoveryHref: "/login" | "/check-email" };

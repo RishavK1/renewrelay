@@ -10,7 +10,6 @@ import { openDatabase } from "../packages/db/database.ts";
 import { loginScenarios } from "./login-scenarios.mjs";
 import { workspaceScenarios } from "./workspace-scenarios.mjs";
 import { resetScenarios } from "./reset-scenarios.mjs";
-import { enrollmentScenarios } from "./enrollment-scenarios.mjs";
 
 // Run with npm run test:signup, which prepares an isolated migrated database.
 test("signup and verification over HTTP, PostgreSQL runtime roles and loopback SMTP", { timeout: 120_000 }, async t => {
@@ -129,7 +128,7 @@ test("signup and verification over HTTP, PostgreSQL runtime roles and loopback S
     assert.equal((await api("/api/auth/sign-up/email", signup, { Origin: "" })).status, 403);
     assert.equal((await api("/api/auth/sign-up/email", { ...signup, email: `weak-${randomUUID()}@example.test`, password: "short" })).status, 400);
     const assignedEmail = `assign-${randomUUID()}@example.test`;
-    assert.equal((await api("/api/auth/sign-up/email", { ...signup, email: assignedEmail, emailVerified: true, twoFactorEnabled: true, role: "owner" })).status, 200);
+    assert.equal((await api("/api/auth/sign-up/email", { ...signup, email: assignedEmail, emailVerified: true, role: "owner" })).status, 200);
     const assigned = await db.user.findUniqueOrThrow({ where: { email: assignedEmail } });
     assert.equal(assigned.emailVerified, false); assert.ok(!assigned.twoFactorEnabled);
     assert.equal((await api("/api/auth/sign-up/email", { ...signup, name: "x".repeat(9000) })).status, 413);
@@ -175,7 +174,6 @@ test("signup and verification over HTTP, PostgreSQL runtime roles and loopback S
     assert.equal((await db.user.findUniqueOrThrow({ where: { email: recoveryEmail } })).emailVerified, true);
   });
   await loginScenarios(t, { api, db, origin, email, password });
-  await enrollmentScenarios(t, { api, db, password });
   const reset = await resetScenarios(t, { api, db, origin, password, messages, setRejectMail: value => { rejectMail = value; } });
   await workspaceScenarios(t, { api, db, password, messages, inviteKey: env.INVITE_ENCRYPTION_KEY, origin });
   const allLogs = logs.join("");

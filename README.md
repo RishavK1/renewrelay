@@ -12,40 +12,39 @@ and record provider follow-through and invoicing separately.
 - `infra` — local services and deployment configuration.
 - `tests` — unit, UI-contract and integration checks.
 
-## Local setup
+## Run against hosted services
 
-Requires Node.js 22.23.5, npm and Docker Compose.
+Requires Node.js 22.23.5 and npm. Install dependencies with `npm ci` and generate
+the database client with `npm run db:generate`.
 
-1. Install dependencies and generate the database client:
+The application now requires Supabase Auth and the matching restricted-role hosted
+database connections. Put the pinned project URL, publishable key, runtime DB URLs,
+application origin and SMTP settings in the ignored `.env.supabase.local` file.
+Use `.env.example` for the supported setting names. On macOS/Linux restrict the
+private file with `chmod 600 .env.supabase.local`.
 
-   ```sh
-   npm ci
-   npm run db:generate
-   ```
+```sh
+npm run dev
+# Or, after npm run build:
+npm start
+# In another terminal:
+npm run worker
+```
 
-2. Copy `.env.example` to `.env`. Generate independent values for
-   `BETTER_AUTH_SECRET` and `INVITE_ENCRYPTION_KEY` by running the command below
-   twice. Keep `.env` private and untracked.
+These local launch commands read only the hosted private configuration, validate
+the project pin and verified database TLS, and pass only the settings required by
+the selected service. Management tokens and migration credentials are excluded.
+The worker honors `OUTBOUND_MAIL_ENABLED`; billing and permanent purge remain
+separately controlled. Authentication emails are sent by Supabase's configured SMTP
+service; business email queues require the worker. Deployed processes use their
+platform's managed environment settings and standalone release entry points.
 
-   ```sh
-   node -p 'require("node:crypto").randomBytes(32).toString("base64url")'
-   ```
-
-3. Start PostgreSQL and the local email inbox, then apply migrations and grants:
-
-   ```sh
-   docker compose up -d --wait
-   npm run db:deploy
-   docker compose exec -T postgres psql -U renewrelay_migrator -d renewrelay -v ON_ERROR_STOP=1 -f - < packages/db/grant-runtime.sql
-   ```
-
-4. Run `npm run dev`. Open the exact origin configured in `BETTER_AUTH_URL`
-   (default `http://127.0.0.1:3000`). Local captured emails appear at
-   `http://localhost:8025`; they are not sent to real inboxes.
-
-If port 5432 is occupied, set `RENEWRELAY_POSTGRES_PORT` in `.env` and update all
-local database URLs to the same port. Use a separate terminal for `npm run worker`
-when testing background workflows. Authentication emails do not require the worker.
+Docker PostgreSQL and Mailpit are retained only for isolated synthetic regression
+suites. Keep their loopback configuration in the ignored `.env`, and run
+`docker compose up -d --wait` before the integration checks below. They are not the
+normal app's database or mail provider. Never run a local fixture migration against
+the hosted project; hosted migrations and provider-owned schemas use the separate
+reviewed migration procedure.
 
 ## Frontend and authentication
 
@@ -57,12 +56,10 @@ Homepage login and trial links use `NEXT_PUBLIC_APP_ORIGIN` from `.env` (locally
 `http://127.0.0.1:3000`). Configure the intended HTTPS app origin before building
 the marketing site for another environment; public link values are fixed at build time.
 
-The application origin supports signup, email verification, login, authenticator
-setup, MFA/recovery-code sign-in, password recovery and sign-out. Authenticator enrollment requires a
-recent login. Save recovery codes before leaving their page; they are not kept in
-browser storage. Password recovery uses one-hour, single-use email links and revokes
+The application origin supports signup, email verification, login, password recovery and sign-out. Authenticator MFA and recovery-code
+screens are retired. Sensitive account actions still require recent authentication. Password recovery uses one-hour, single-use email links and revokes
 existing sessions after a reset. The workspace directory lists real memberships and
-checks access when opening a workspace. MFA-verified users can create a workspace
+checks access when opening a workspace. Verified users can create a workspace
 with its owner membership and trial, with same-request retry protection. Renewal lists, filters, draft/active creation, details, cycle revisions and draft activation are connected.
 Staff renewal workflows also support assignment/recurrence, offline instructions,
 explicit approval waivers, provider blockers, recorded provider outcomes with one
@@ -71,8 +68,7 @@ paginated cycle history. These record staff work; they do not operate a provider
 issue an invoice or take a payment. Staff decision requests, secure email-code client responses and staff question
 resolution are connected locally. Queued requests are delivered by the worker;
 client decisions do not perform provider work. Team invitations, acceptance, revocation, active-work reassignment and ownership
-transfer are connected. Account sessions, security activity, personal exports, recovery
-code replacement and eligible account deletion are connected. Workspace timezone
+transfer are connected. Account sessions, security activity, personal exports and eligible account deletion are connected. Workspace timezone
 review, exports, deletion/recovery and CSV import review/commit are connected.
 Subscription UI uses the existing billing APIs; the normal local environment keeps
 payment services disabled until separately configured and verified. Workspace delivery tracking,
@@ -110,9 +106,11 @@ Use `npm run contracts:check` to verify it and `npm run contracts:generate` afte
 reviewing endpoint changes. License notices are in
 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) and alongside bundled assets.
 
-For local decision email testing, run `npm run dev:worker` alongside the app and
-Mailpit. This command requires loopback database/app/SMTP addresses, enables local outbound
-mail, removes Resend configuration from that process and disables billing and purge
-jobs. It does not change `.env`. Request links open the client UI at `/decision`;
-reloading that screen requires reopening the email link because its security value
-is kept only in memory. The existing `/d` JSON endpoint remains available.
+Supabase Auth is the normal application identity provider. Google sign-in is
+controlled by SUPABASE_GOOGLE_ENABLED and requires the corresponding provider
+credentials in Supabase. Its hosted-provider flow has been verified on the local
+application origin; production redirects and Google publishing/branding remain
+release configuration. Authenticator MFA is retired. Historical authentication fixtures remain
+restricted to explicit loopback-only disposable test databases; they cannot serve
+as a hosted provider fallback. Current application testing uses a local HTTP origin
+backed by hosted services; it is not a production deployment.

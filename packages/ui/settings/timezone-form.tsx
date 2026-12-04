@@ -13,7 +13,7 @@ export function TimezoneForm({ workspace, access, action, preview = false }: { w
   const state = useDecisionAction(action, command => command.operation !== "timezone.preview", command => command.operation);
   const stale = !!review && review.expectedVersion !== workspace.version || ["stale_preview", "stale_version"].includes(state.failure?.code ?? "");
   const canPreview = access.role === "owner" && !access.deleting;
-  const blocked = !canChangeTimezone(access) || !!state.failure && ["forbidden", "reauthentication_required", "mfa_required", "unauthenticated", "email_unverified", "workspace_deleting"].includes(state.failure.code);
+  const blocked = !canChangeTimezone(access) || !!state.failure && ["forbidden", "reauthentication_required", "unauthenticated", "email_unverified", "workspace_deleting"].includes(state.failure.code);
   async function load(event?: FormEvent) {
     event?.preventDefault(); if (state.pending || state.frozen || !canPreview) return;
     const parsed = timezonePreviewInput.safeParse({ timezone: zone.trim() });

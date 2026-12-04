@@ -1,16 +1,15 @@
 "use client";
 import { AuthShell } from "../../../../packages/ui/auth/auth-shell";
-import { CredentialsForm, TwoFactorForm } from "../../../../packages/ui/auth/auth-forms";
+import { CredentialsForm } from "../../../../packages/ui/auth/auth-forms";
 import type { AuthScreen } from "../../../../packages/ui/auth/contracts";
 import { loginAction } from "./login-action";
+import {GoogleSignIn} from "./google-sign-in";
+import {AuthNotice} from "../../../../packages/ui/auth/auth-fields";
 
-function navigate(next: AuthScreen) {
+function navigate(_next: AuthScreen) {
   // Full navigation discards stale client-router identity payloads on sign-in.
-  window.location.assign(next === "two-factor" ? "/two-factor" : "/auth-complete");
+  window.location.assign("/workspaces");
 }
-export function LoginScreen() {
-  return <AuthShell screen="login"><CredentialsForm mode="login" action={loginAction} onNavigate={navigate} /></AuthShell>;
-}
-export function ChallengeScreen() {
-  return <AuthShell screen="two-factor"><TwoFactorForm action={loginAction} onNavigate={navigate} /></AuthShell>;
+export function LoginScreen({providerOrigin,oauthFailed=false}:{providerOrigin?:string;oauthFailed?:boolean}) {
+  return <AuthShell screen="login">{oauthFailed&&<AuthNotice error>Google sign-in wasn’t completed. Try again or use email and password.</AuthNotice>}<CredentialsForm mode="login" action={loginAction} onNavigate={navigate} provider={providerOrigin?<GoogleSignIn providerOrigin={providerOrigin}/>:undefined}/></AuthShell>;
 }

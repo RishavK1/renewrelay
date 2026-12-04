@@ -1,11 +1,12 @@
 import { databaseQuery } from "../operations/telemetry";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Prisma } from "./generated/client";
+import { databaseConnectionOptions } from "./connection-options";
 
 export type Transaction = Prisma.TransactionClient;
 
 export function openDatabase(connectionString: string, max = 8) {
-  const adapter = new PrismaPg({ connectionString, max, connectionTimeoutMillis: 5000 });
+  const adapter = new PrismaPg({ ...databaseConnectionOptions(connectionString), max, connectionTimeoutMillis: 5000 });
   const client = new PrismaClient({ adapter, log: [{ emit: "event", level: "query" }], transactionOptions: { maxWait: 5000, timeout: 7000 } });
   client.$on("query", event => databaseQuery(event.duration));
   return client;

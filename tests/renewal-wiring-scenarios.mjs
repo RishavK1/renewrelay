@@ -130,6 +130,14 @@ export async function renewalWiringScenarios(t, { api, db, member, owner, empty,
   });
   await t.test("waiver cancellation, withdrawal and archive respect access and do not send mail", async () => {
     const initial = await data(await send("/items", { ...input(), recurrence: "once", service: "Waiver HTTP fixture" })); const path = `/cycles/${initial.cycle.id}`;
+    async function seedReminders(cycleId) {
+      const rows=["pending","leased","sent"].map(status=>({id:randomUUID(),workspaceId:ids[0],cycleId,recipientId:member.id,recipient:member.email,kind:"deadline",dedupeKey:randomUUID(),status,runAt:new Date(Date.now()+86400_000),expiresAt:new Date(Date.now()+172800_000),messageCiphertext:"synthetic-encrypted-fixture",...(status==="leased"?{leaseToken:randomUUID(),leaseUntil:new Date(Date.now()+60000)}:{})}));
+      await db.internalNotification.createMany({data:rows});return rows;
+    }
+    async function assertCanceled(rows) {
+      for(const row of rows){const saved=await db.internalNotification.findUniqueOrThrow({where:{id:row.id}});assert.equal(saved.status,row.status==="sent"?"sent":"canceled");if(row.status!=="sent"){assert.equal(saved.messageCiphertext,null);assert.equal(saved.leaseToken,null);assert.equal(saved.leaseUntil,null);}}
+    }
+    const completionReminders=await seedReminders(initial.cycle.id);
     const commands = [["/ready", { expectedVersion: 1, action: "cancel", reason: "Approval not required under contract" }, "POST"], ["/withdraw", { expectedVersion: 1, reason: "Stop tracking" }, "POST"], ["/blocker", { expectedVersion: 1, blocked: true, reason: "Pending" }, "PATCH"]];
     for (const [suffix, body, method] of commands) {
       assert.equal((await api(root + path + suffix, body, { "Idempotency-Key": randomUUID() }, method)).status, 401);
@@ -141,11 +149,17 @@ export async function renewalWiringScenarios(t, { api, db, member, owner, empty,
     await db.workspaceBilling.update({ where: { workspaceId: ids[0] }, data: { trialEndsAt: new Date(Date.now() + 86400_000) } });
     const ready = await data(await send(path + "/ready", commands[0][1])); assert.equal(ready.intendedAction, "cancel");
     assert.equal((await send(path + "/complete", { expectedVersion: 2, outcome: "renewed", performedOn: today, note: "Wrong outcome" })).status, 422);
+    assert.equal((await db.internalNotification.findUniqueOrThrow({where:{id:completionReminders[0].id}})).status,"pending");
     const completed = await data(await send(path + "/complete", { expectedVersion: 2, outcome: "cancelled", performedOn: today, note: "Provider cancellation confirmed" })); assert.equal(completed.successor, null);
+    await assertCanceled(completionReminders);
+    const historicalReminders=await seedReminders(initial.cycle.id);
+    await data(await send(`/items/${initial.item.id}/archive`,{expectedVersion:1}));await assertCanceled(historicalReminders);
     assert.equal((await send(path + "/withdraw", { expectedVersion: 3, reason: "Already closed" })).status, 422);
     const draft = await data(await send("/items", { ...input(), mode: "draft", service: "Withdrawal HTTP fixture" }));
+    const withdrawalReminders=await seedReminders(draft.cycle.id);
     const key = randomUUID(), body = { expectedVersion: 1, reason: "Duplicate tracking" };
     const first = await data(await send(`/cycles/${draft.cycle.id}/withdraw`, body, "POST", key)); assert.equal(first.state, "withdrawn"); assert.deepEqual(await data(await send(`/cycles/${draft.cycle.id}/withdraw`, body, "POST", key)), first);
+    await assertCanceled(withdrawalReminders);
     assert.equal(await db.auditEvent.count({ where: { workspaceId: ids[0], entityId: draft.cycle.id, event: "cycle.withdrawn" } }), 1);
     const archived = await data(await send(`/items/${draft.item.id}/archive`, { expectedVersion: 1 })); assert.ok(archived.archivedAt);
     assert.equal(await db.decisionRequest.count({ where: { workspaceId: ids[0], cycleId: { in: [initial.cycle.id, draft.cycle.id] } } }), 0);

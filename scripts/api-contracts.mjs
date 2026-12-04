@@ -14,7 +14,7 @@ function walk(node, fn) { fn(node); ts.forEachChild(node, child => walk(child, f
 const methods = new Set(["GET", "POST", "PATCH", "PUT", "DELETE"]);
 const inventory = [];
 const sourceHashes = {};
-for (const file of [...await files("apps/web/app/api"), ...await files("apps/web/app/d")].filter(p => p.endsWith("route.ts"))) {
+for (const file of [...await files("apps/web/app/api"), ...await files("apps/web/app/d"), ...await files("apps/web/app/auth")].filter(p => p.endsWith("route.ts"))) {
   const text = await readFile(file, "utf8");
   sourceHashes[file] = createHash("sha256").update(text).digest("hex");
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
@@ -49,10 +49,10 @@ for (const file of [...await files("apps/web/app/api"), ...await files("apps/web
       const method = declaration.name.getText(source);
       if (!methods.has(method)) continue;
       const path = "/" + dirname(file).replace("apps/web/app/", "").replace(/\[([^\]]+)\]/g, "{$1}");
-      const entry = { method, path, source: file, authentication: path.includes("/auth/") ? "identity protocol" : path.includes("/webhooks/") ? "provider signature" : path.startsWith("/d") || path.includes("/decisions/") ? "request-scoped decision credential" : path.endsWith("/health") ? "public readiness" : "verified staff session; owner/admin MFA",
+      const entry = { method, path, source: file, authentication: path.includes("/auth/") ? "identity protocol" : path.includes("/webhooks/") ? "provider signature" : path.startsWith("/d") || path.includes("/decisions/") ? "request-scoped decision credential" : path.endsWith("/health") ? "public readiness" : "verified staff session; server-side workspace role checks",
         authorization: "Server-side domain role and tenant guards; endpoint source is authoritative.",
-        responses: { success: path.includes("/auth/") ? "Better Auth protocol" : path.includes("/webhooks/") ? "Empty provider acknowledgement" : path.includes(".csv") ? "text/csv" : path.startsWith("/d") ? "Redirect/private decision protocol" : "JSON data envelope",
-          errors: "400 validation; 401 authentication; 403 permissions/origin/MFA; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources." } };
+        responses: { success: path.includes("/auth/") ? "RenewRelay identity responses backed by Supabase Auth; provider credentials remain server-side" : path.includes("/webhooks/") ? "Empty provider acknowledgement" : path.includes(".csv") ? "text/csv" : path.startsWith("/d") ? "Redirect/private decision protocol" : "JSON data envelope",
+          errors: "400 validation; 401 authentication; 403 permissions/origin; 404 unavailable resource; 409 stale version/idempotency; 410 expired; 413 size; 415 media type; 429 rate limit with Retry-After; 500/503 safe server failure. Protocol exceptions follow the linked identity, decision and webhook handler sources." } };
       const relative = path.replace(/^\/api\/v1\/workspaces\/\{wid\}/, "");
       entry.roles = !path.startsWith("/api/v1/workspaces/{wid}") ? []
         : /^\/(billing|ownership|workspace-deletion|timezone|data-lifecycle|renewal-alerts)(\/|$)/.test(relative) || relative === "/exports/data" ? ["owner"]
@@ -79,19 +79,22 @@ for (const file of [...await files("apps/web/app/api"), ...await files("apps/web
         else if (name === "pagination") entry.query = { jsonSchema: { type: "object", properties: { limit: { type: "string", pattern: "^(100|[1-9][0-9]?)$" }, after: { type: "string", format: "uuid" } }, additionalProperties: false } };
         else if (name === "uploadCsv") { entry.body = { mediaType: "text/csv", maxBytes: 2097152, maxRows: 2000 }; entry.headers = ["Origin", "Cookie"]; }
       });
-      if (path.includes("/auth/")) {
+      if (path === "/api/auth/{...all}") {
         const setName = method === "GET" ? "readPaths" : "writePaths";
         const set = declarations.get(setName);
         entry.allowlistedPaths = [...set.getText(source).matchAll(/"(\/api\/auth\/[^" ]+)"/g)].map(m => m[1]).sort();
         entry.headers = method === "POST" ? ["Origin", "Content-Type: application/json"] : [];
-        entry.dynamicGet = "/api/auth/reset-password/{token}: 16–128 URL-safe characters";
-        entry.contract = "Installed Better Auth 1.7.25 schema; allowlist and MFA adaptations in the linked route source. Listed paths are specific to this method; reset-link GET is the dynamic exception.";
+        entry.contract = "Allowlisted Supabase-backed identity adapter. Verification and recovery use explicit purpose-bound POST bodies. Cookies are HttpOnly; access/refresh tokens are never returned in browser DTOs.";
+      } else if(path==='/auth/callback') {
+        entry.contract='Google OAuth PKCE exchange bound to the browser verifier cookie. Destination is fixed to /workspaces; failures return to /login without exposing provider details.';
+        entry.headers=['Cookie'];
+        entry.responses.success='303 redirect with host-only HttpOnly cookies and no-store headers';
       }
       inventory.push(entry);
     }
   }
 }
-for (const dir of ["packages/contracts", "packages/domain"]) for (const file of (await files(dir)).filter(f => f.endsWith(".ts"))) sourceHashes[file] = createHash("sha256").update(await readFile(file)).digest("hex");
+for (const dir of ["packages/contracts", "packages/domain","packages/integrations"]) for (const file of (await files(dir)).filter(f => f.endsWith(".ts"))) sourceHashes[file] = createHash("sha256").update(await readFile(file)).digest("hex");
 const output = JSON.stringify({ format: "renewrelay-api-inventory-v1", description: "Machine-readable endpoint inventory with generated request JSON Schemas, protocol exceptions and source drift checks. Response envelopes are described, not exhaustive response field schemas. Runtime refinements are authoritative.", endpoints: inventory, sourceSha256: sourceHashes }, null, 2) + "\n";
 const target = "packages/contracts/api-contract.json";
 if (process.argv.includes("--write")) await writeFile(target, output);

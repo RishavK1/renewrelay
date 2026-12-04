@@ -12,7 +12,7 @@ export function ClientArchiveDialog({ target, suspended, action, onClose, onSave
   const [failure, setFailure] = useState<Failure | null>(null), [retryUntil, setRetryUntil] = useState(0), [remaining, setRemaining] = useState(0);
   const record = target.contact ?? target.client;
   const command: ClientRecordCommand = target.contact ? { operation: "contact.archive", clientId: target.client.id, contactId: target.contact.id, input: { expectedVersion: record.version } } : { operation: "client.archive", clientId: target.client.id, input: { expectedVersion: record.version } };
-  const blocked = !!failure && ["stale_version", "idempotency_conflict", "workspace_read_only", "archived", "forbidden", "unauthenticated", "mfa_required", "email_unverified", "workspace_deleting", "not_found", "client_has_renewals"].includes(failure.code);
+  const blocked = !!failure && ["stale_version", "idempotency_conflict", "workspace_read_only", "archived", "forbidden", "unauthenticated", "email_unverified", "workspace_deleting", "not_found", "client_has_renewals"].includes(failure.code);
   const locked = pending || uncertain;
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {

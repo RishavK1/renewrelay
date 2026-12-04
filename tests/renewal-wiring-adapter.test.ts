@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { renewalReads, renewalCreateAction, renewalReviseAction, renewalActivateAction } from "../apps/web/components/renewals/renewal-action";
 import { createRenewal } from "../packages/contracts/renewals";
 const wid = "10000000-0000-4000-8000-000000000001", clientId = "20000000-0000-4000-8000-000000000001", itemId = "30000000-0000-4000-8000-000000000001", id = "40000000-0000-4000-8000-000000000001";
-const session = { user: { id: "one", emailVerified: true, twoFactorEnabled: false }, session: { userId: "one" } };
+const session = { user: { id: "one", emailVerified: true }, session: { userId: "one" } };
 const input = createRenewal.parse({ clientId, operatorId: "one", service: "Synthetic hosting", provider: "Provider", payer: "client", currency: "INR", recurrence: "once", expiryOn: "2027-02-28", respondBy: "2027-02-01" });
 const { clientId: _clientId, recurrence: _recurrence, mode: _mode, ...terms } = input;
 const cycle = { ...terms, workspaceId: wid, id, itemId, sequence: 1, version: 1, state: "open", timezone: "Asia/Kolkata", nextActionOn: input.respondBy, overdue: false, providerNoticeMissed: false, intendedAction: null, blockedReason: null, billingStatus: "not_applicable", closedAt: null, performedOn: null, providerReference: null, outcomeNote: null, invoiceReference: null };

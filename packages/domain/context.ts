@@ -8,7 +8,6 @@ export interface Actor {
   id: string;
   email: string;
   authenticatedAt: Date;
-  mfaVerified: boolean;
 }
 
 export interface Command {
@@ -51,9 +50,6 @@ export async function withWorkspace<T>(
     if (!membership || membership.removedAt) notFound();
     if (!roles.includes(membership.role)) {
       throw new DomainError(403, "forbidden", "Your workspace role cannot perform this action.");
-    }
-    if (membership.role !== "member" && !actor.mfaVerified) {
-      throw new DomainError(403, "mfa_required", "Set up and verify two-factor authentication for administrator access.");
     }
     const access = await workspaceEntitlement(tx, workspaceId);
     if (access.mode === "deleting" && accessMode !== "billing") {

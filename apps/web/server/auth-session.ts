@@ -8,6 +8,5 @@ export async function currentAuthSession() {
 export function sessionDestination(session: Awaited<ReturnType<typeof currentAuthSession>>) {
   if (!session) return "/login";
   if (!session.user.emailVerified) return "/check-email";
-  if (session.user.twoFactorEnabled && !session.session.mfaVerifiedAt) return "/two-factor";
-  return "/auth-complete";
+  return "/workspaces";
 }

@@ -79,7 +79,7 @@ test("shared invitation/removal/transfer input schemas reject invented fields an
 });
 
 test("acceptance landing discloses no workspace or assigned role before confirmation", () => {
-  const html = render(ui.AcceptTeamInvitation, { account: { email: "invited@sample.example", emailVerified: true, mfaRequired: false, mfaVerified: false }, action });
+  const html = render(ui.AcceptTeamInvitation, { account: { email: "invited@sample.example", emailVerified: true }, action });
   assert.ok(html.includes("Join your team"));
   assert.ok(html.includes("Accept invitation"));
   assert.ok(!html.includes(workspace.name));

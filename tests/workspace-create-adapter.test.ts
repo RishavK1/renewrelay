@@ -3,7 +3,7 @@ import test from "node:test";
 import { createWorkspaceAction } from "../apps/web/components/workspace/create-action";
 const draft = { name: "Synthetic workspace", timezone: "Asia/Kolkata" };
 const row = { ...draft, id: "40000000-0000-4000-8000-000000000001", role: "owner", version: 1 };
-const session = { user: { id: "synthetic", emailVerified: true, twoFactorEnabled: true }, session: { userId: "synthetic", mfaVerifiedAt: new Date().toISOString() } };
+const session = { user: { id: "synthetic", emailVerified: true }, session: { userId: "synthetic" } };
 const json = (value: unknown, status = 200, headers = {}) => new Response(JSON.stringify(value), { status, headers });
 test("workspace create retains the original key/body across unknown results and prevents changed-body retry", async t => {
   let responses: (Response | Error)[] = [];

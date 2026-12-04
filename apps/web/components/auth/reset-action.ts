@@ -18,7 +18,11 @@ export function resetAction(token: string | null): AuthAction {
     }
     const value: unknown = await response.json().catch(() => null);
     if (response.ok && value && typeof value === "object" && "status" in value && value.status === true) return { status: "success" };
-    const code = value && typeof value === "object" && "code" in value ? value.code : null;
+    let code: unknown;
+    if(value && typeof value === "object"){
+      if("code" in value)code=value.code;
+      if("error" in value && value.error && typeof value.error === "object" && "code" in value.error)code=value.error.code;
+    }
     if (!request && code === "INVALID_TOKEN") return { status: "error", code: "invalid_token", message: "This reset link is invalid or has expired. Request a new link." };
     if (!request && (code === "PASSWORD_TOO_SHORT" || code === "PASSWORD_TOO_LONG")) return { status: "error", message: "Use between 12 and 128 characters." };
     return { status: "error", message: "We couldn’t complete that request. Try again shortly." } satisfies AuthResult;

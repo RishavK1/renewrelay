@@ -21,7 +21,6 @@ function ClientOutline() {
 const authCopy = {
   session: { title: "Log in to continue", detail: "Your session has expired. Sign in again to open this workspace.", action: "Log in again" },
   email: { title: "Verify your email first", detail: "Confirm your email address before opening your workspace.", action: "Verify email" },
-  mfa: { title: "Verify your sign-in", detail: "Owner and admin access requires a verified authenticator session.", action: "Continue verification" },
 };
 
 export function RenewalsFirstState({ state, preview = false, onAddClient, onRetry, importHref }: { state: DashboardState; preview?: boolean; onAddClient?: () => void; onRetry?: () => void; importHref?: string }) {

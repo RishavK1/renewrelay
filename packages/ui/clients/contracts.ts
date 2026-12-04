@@ -5,7 +5,7 @@ export type ClientDraft = z.infer<typeof createClient>;
 export type ClientView = ClientDraft & { id: string; version: number; archivedAt: string | null };
 export type ClientCreateResult =
   | { status: "success"; client: ClientView }
-  | { status: "error"; code: string; message: string; fieldErrors?: Record<string, string[]>; retryAfterSeconds?: number; recovery?: "/login" | "/check-email" | "/two-factor" | "/setup-authenticator" };
+  | { status: "error"; code: string; message: string; fieldErrors?: Record<string, string[]>; retryAfterSeconds?: number; recovery?: "/login" | "/check-email" };
 /** Bind this action to the authorized workspace. Adapter owns URL, credentials,
  * Origin, JSON, same-key idempotent retries and response-envelope validation.
  */

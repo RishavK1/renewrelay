@@ -5,7 +5,7 @@ import {AuthShell} from "../../../../packages/ui/auth/auth-shell";
 import {AuthField,AuthHeading} from "../../../../packages/ui/auth/auth-fields";
 import {acceptInvitation} from "../../../../packages/contracts/api";
 import {invitationAcceptAction} from "./team-action";
-type Account={id:string;email:string;emailVerified:boolean;mfaRequired:boolean;mfaVerified:boolean};
+type Account={id:string;email:string;emailVerified:boolean;};
 export function AcceptInvitationScreen({account}:{account:Account|null}){
  const [token,setToken]=useState<string|null>(null),[input,setInput]=useState(''),[error,setError]=useState('');
  useEffect(()=>{const capture=()=>{const value=location.hash.slice(1);if(acceptInvitation.safeParse({token:value}).success){history.replaceState(null,'',location.pathname);setToken(value);}};capture();const clear=()=>{setToken(null);setInput('');};window.addEventListener('hashchange',capture);window.addEventListener('pagehide',clear);return()=>{window.removeEventListener('hashchange',capture);window.removeEventListener('pagehide',clear);};},[]);
